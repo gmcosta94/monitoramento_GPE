@@ -82,6 +82,13 @@
         CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_coord_gestao_pessoas_assist" ),
         0 )
 
+// cd_metrica = acessos_coord_administrativo_assist
+// formato: #,0
+[Acessos - Coord. Geral Administrativo e Assist.] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_coord_administrativo_assist" ),
+        0 )
+
 // ======================================================================
 // 2. Cadastros
 // ======================================================================

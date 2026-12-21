@@ -388,6 +388,15 @@ table 'Medidas Grid'
 		displayFolder: 2. Cadastros
 		lineageTag: d09373f8-6081-4e3b-8333-23ff536019d2
 
+	/// cd_metrica = acessos_coord_administrativo_assist
+	measure 'Acessos - Coord. Geral Administrativo e Assist.' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_coord_administrativo_assist" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 1. Acessos
+		lineageTag: e7b2b2d0-3a2b-46e4-8b3d-b920bc8166f2
+
 	column x
 		isHidden
 		lineageTag: cd358460-8535-4ac9-a882-c0881ce4d491

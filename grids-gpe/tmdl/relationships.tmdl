@@ -14,3 +14,27 @@ relationship d8c2aab4-d6ea-4402-8de3-892df20aafeb
 	fromColumn: fato_login.cd_metrica
 	toColumn: dim_metrica.cd_metrica
 
+relationship 85675b8e-cfc6-4458-a968-9f248e4b0d31
+	fromColumn: dim_escola.co_rede
+	toColumn: dim_rede.co_rede
+
+relationship 3f42e9ba-001b-44a2-883a-23ce5e49e8f8
+	fromColumn: fato_escola.co_escola
+	toColumn: dim_escola.co_escola
+
+relationship 85076157-7be6-47a2-9f42-ef47ea75fad7
+	fromColumn: fato_rede_ano.co_rede
+	toColumn: dim_rede.co_rede
+
+relationship 374109e5-da6d-4c33-bbba-fb2af875028c
+	fromColumn: fato_rede_ano.nu_ano_letivo
+	toColumn: dim_ano_letivo.nu_ano_letivo
+
+relationship 66cf4b5d-1aae-4075-804b-fde5da949544
+	fromColumn: fato_rede_ano.cd_grupo
+	toColumn: dim_grupo_acesso.cd_grupo
+
+relationship 48f0f5ed-a427-44a0-ac74-cad5d76b80a4
+	fromColumn: fato_movimentacao.co_rede
+	toColumn: dim_rede.co_rede
+

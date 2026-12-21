@@ -8,10 +8,11 @@ acessos_coord_pedagogico;fato_gpe;Logins com função 11;tb_historico_login_usua
 acessos_docente;fato_gpe;Logins com função 1, 5 ou 8;tb_historico_login_usuario + vínculo versionado;last_login;B G;
 acessos_sec_escolar;fato_gpe;Logins com função 12;tb_historico_login_usuario + vínculo versionado;last_login;B G;
 acessos_monitor;fato_gpe;Logins com função 7;tb_historico_login_usuario + vínculo versionado;last_login;G;
-acessos_secretaria;fato_gpe;Logins com perfil de secretaria 6 a 11 (o Boletim Redes usa 6 a 13: ver pendências);tb_historico_login_usuario + vínculo versionado;last_login;G;
+acessos_secretaria;fato_gpe;Logins com perfil de secretaria 6 a 13;tb_historico_login_usuario + vínculo versionado;last_login;G;
 acessos_sec_adjunto_assistente;fato_gpe;Logins com perfil 6 ou 7;tb_historico_login_usuario + vínculo versionado;last_login;G;
 acessos_coord_geral_assist_coord;fato_gpe;Logins com perfil 8 ou 9;tb_historico_login_usuario + vínculo versionado;last_login;G;
 acessos_coord_gestao_pessoas_assist;fato_gpe;Logins com perfil 10 ou 11;tb_historico_login_usuario + vínculo versionado;last_login;G;
+acessos_coord_administrativo_assist;fato_gpe;Logins com perfil 12 ou 13;tb_historico_login_usuario + vínculo versionado;last_login;G;
 calendarios_publicados;fato_gpe;Calendários com situação `publicado`;tb_calendario;dt_publicacao;B G;
 eventos_editados;fato_gpe;Eventos de calendários publicados, editados após a criação (diferença > 1 s);tb_calendario_evento;dt_atualizacao;G;
 areas_conhecimento;fato_gpe;Áreas do conhecimento da rede;tb_area_conhecimento;dt_criacao;B G;

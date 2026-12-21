@@ -8,7 +8,6 @@ Números medidos no banco em 21/12/2026, entre 17h24 e 17h43 (Brasília). A nume
 
 | # | O que | Onde | Sugestão |
 |---|---|---|---|
-| A2 | "Acessos da secretaria" soma perfis 6 a 11 nos Grids e 6 a 13 no Boletim Redes. Nas redes ativas são **99.213 contra 107.351** acessos (soma por rede). Os 8.138 a mais são logins só dos perfis 12 (951) e 13 (7.187), os cargos administrativos da secretaria. O corte em 11 veio da consulta antiga do Grid | `q_fato_gpe`, `q_fato_login` × `q_fato_rede_ano` | **Decidido em 21/12/2026: alinhar em 6 a 13.** Sai daqui quando o modelo for publicado |
 | A3 | **Boletim e Grids somam redes excluídas do GPE.** São pelo menos 475 mil das 2.071.261 matrículas do Boletim (23%). O filtro dos dois relatórios só olha adesão e rede de teste; o Boletim Redes já tira as excluídas. Escolher "Termo Aceito" na segmentação **não resolve**: a maior parte dessas matrículas é de redes excluídas cujo termo consta como aceito | Filtros do Boletim GPE e dos Grids | Decidir com a coordenação. Para tirar, basta incluir `dim_rede[fl_rede_excluida] = 0` no filtro. Ver F2 |
 | A4 | "Desempenhos Registrados" conta diários criados, mesmo sem nota. São 14.254 diários, dos quais 487 (3,4%) não têm lançamento, e 856.331 lançamentos | Grids | Renomear a coluna para "Diários de Desempenho Criados", como no Boletim |
 | A5 | Os cards de integração não respondem à segmentação de termo de adesão. Eles também não filtram rede de teste, mas hoje isso não muda nada: nenhuma rede de teste tem envio | Boletim GPE | Confirmar se é intencional; se for, avisar na página |

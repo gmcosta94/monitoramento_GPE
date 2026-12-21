@@ -38,8 +38,8 @@ erDiagram
 | `dim_metrica` | métrica | Catálogo: nome, grupo, ordem, marca de maturidade | em M |
 | `dim_ano_letivo` | ano com 10.000 matrículas ou mais, mais a linha 0 (todos) | Segmentação do Boletim Redes | v0.1 |
 | `dim_grupo_acesso` | perfil de secretaria ou grupo de função escolar | Eixo dos gráficos de acesso do Boletim Redes | em M |
-| `fato_gpe` | rede × métrica | Acumulado, últimos 7 dias, primeira e última ocorrência | GPE v1.4.1, integração v0.3, movimentação v1.1 |
-| `fato_login` | login × rede × grupo de acesso | Contar cada login uma vez nos totais | v0.2 |
+| `fato_gpe` | rede × métrica | Acumulado, últimos 7 dias, primeira e última ocorrência | GPE v1.5, integração v0.3, movimentação v1.1 |
+| `fato_login` | login × rede × grupo de acesso | Contar cada login uma vez nos totais | v0.3 |
 | `fato_escola` | escola × métrica | Janelas de 30, 60 e 90 dias por escola | v0.1 |
 | `fato_rede_ano` | rede × métrica × grupo × ano letivo | Janelas e recorte por ano para o Boletim Redes | v0.1 |
 | `fato_movimentacao` | alteração de matrícula feita pela planilha | Seção de movimentação do Boletim GPE | v1.0 |

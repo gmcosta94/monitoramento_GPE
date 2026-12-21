@@ -35,10 +35,11 @@ Uma linha por `cd_metrica`. Nome, grupo e ordem vêm da `dim_metrica`; a regra v
 
 | `cd_metrica` | Nome de exibição | O que conta | Fonte principal | Semana | Grau | Usada em |
 |---|---|---|---|---|---|---|
-| `acessos_secretaria` | Acessos — equipe da secretaria | Logins com perfil de secretaria 6 a 11 (o Boletim Redes usa 6 a 13: ver pendências) | tb_historico_login_usuario + vínculo versionado | last_login |  | G |
+| `acessos_secretaria` | Acessos — equipe da secretaria | Logins com perfil de secretaria 6 a 13 | tb_historico_login_usuario + vínculo versionado | last_login |  | G |
 | `acessos_sec_adjunto_assistente` | Acessos — secretário(a) adjunto(a)/assistente | Logins com perfil 6 ou 7 | tb_historico_login_usuario + vínculo versionado | last_login |  | G |
 | `acessos_coord_geral_assist_coord` | Acessos — coord. geral/assist. coord. | Logins com perfil 8 ou 9 | tb_historico_login_usuario + vínculo versionado | last_login |  | G |
 | `acessos_coord_gestao_pessoas_assist` | Acessos — coord. gestão de pessoas/assist. | Logins com perfil 10 ou 11 | tb_historico_login_usuario + vínculo versionado | last_login |  | G |
+| `acessos_coord_administrativo_assist` | Acessos — coord. administrativo/assist. | Logins com perfil 12 ou 13 | tb_historico_login_usuario + vínculo versionado | last_login |  | G |
 
 ## Configuração
 

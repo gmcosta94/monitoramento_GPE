@@ -1,5 +1,5 @@
 -- ============================================================
--- GPE | MODELO UNIFICADO | fato_login  v0.2  (27/10/2026)
+-- GPE | MODELO UNIFICADO | fato_login  v0.3  (21/12/2026: perfis 12 e 13, igual a q_fato_gpe v1.5)
 -- Grão: login (id) × rede × grupo de acesso (cd_metrica). Só logins do log (desde 22/12/2025).
 -- Para contar 1 acesso por CPF no total: DISTINCTCOUNT(id_login) no Power BI (ajuste 2 da coordenação).
 --   • Por rede o número é o mesmo da fato_gpe (COUNT DISTINCT por rede).
@@ -79,12 +79,16 @@ grupos_acesso AS (
     UNION ALL SELECT 'acessos_secretaria', 'P', 9
     UNION ALL SELECT 'acessos_secretaria', 'P', 10
     UNION ALL SELECT 'acessos_secretaria', 'P', 11
+    UNION ALL SELECT 'acessos_secretaria', 'P', 12
+    UNION ALL SELECT 'acessos_secretaria', 'P', 13
     UNION ALL SELECT 'acessos_sec_adjunto_assistente', 'P', 6
     UNION ALL SELECT 'acessos_sec_adjunto_assistente', 'P', 7
     UNION ALL SELECT 'acessos_coord_geral_assist_coord', 'P', 8
     UNION ALL SELECT 'acessos_coord_geral_assist_coord', 'P', 9
     UNION ALL SELECT 'acessos_coord_gestao_pessoas_assist', 'P', 10
     UNION ALL SELECT 'acessos_coord_gestao_pessoas_assist', 'P', 11
+    UNION ALL SELECT 'acessos_coord_administrativo_assist', 'P', 12
+    UNION ALL SELECT 'acessos_coord_administrativo_assist', 'P', 13
 ),
 login_grupos AS (
     SELECT lv.id, lv.last_login, lv.co_rede, 'acessos' AS cd_metrica

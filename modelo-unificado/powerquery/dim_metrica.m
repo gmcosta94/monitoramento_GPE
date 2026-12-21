@@ -16,6 +16,7 @@ let
             {"acessos_sec_adjunto_assistente", "Acessos — secretário(a) adjunto(a)/assistente", "Acessos por perfil", "Secretaria", null, 121, "Acessos — secretário(a) adjunto(a)/assistente", null, false, false, true},
             {"acessos_coord_geral_assist_coord", "Acessos — coord. geral/assist. coord.", "Acessos por perfil", "Secretaria", null, 122, "Acessos — coord. geral/assist. coord.", null, false, false, true},
             {"acessos_coord_gestao_pessoas_assist", "Acessos — coord. gestão de pessoas/assist.", "Acessos por perfil", "Secretaria", null, 123, "Acessos — coord. gestão de pessoas/assist.", null, false, false, true},
+            {"acessos_coord_administrativo_assist", "Acessos — coord. administrativo/assist.", "Acessos por perfil", "Secretaria", null, 124, "Acessos — coord. administrativo/assist.", null, false, false, true},
             {"calendarios_publicados", "Calendários publicados", "Configuração", "Secretaria", "g5", 200, "Calendários Cadastrados", null, true, false, false},
             {"eventos_editados", "Eventos de calendário editados", "Configuração", "Secretaria", "g5", 201, "Eventos de calendário editados", null, true, false, false},
             {"areas_conhecimento", "Áreas de conhecimento", "Configuração", "Secretaria", "g5", 202, "Áreas do Conhecimento Cadastradas", null, true, false, true},

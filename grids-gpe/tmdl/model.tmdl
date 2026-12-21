@@ -20,6 +20,12 @@ ref table dim_metrica
 ref table 'Medidas - Modelo'
 ref table 'Medidas Grid'
 ref table fato_login
+ref table dim_escola
+ref table fato_escola
+ref table dim_ano_letivo
+ref table dim_grupo_acesso
+ref table fato_rede_ano
+ref table fato_movimentacao
 
 ref cultureInfo pt-BR
 

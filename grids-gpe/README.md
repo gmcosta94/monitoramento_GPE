@@ -39,12 +39,12 @@ As colunas `Grid Geral`, `Grid Escola` e `Grid Secretaria` da `dim_metrica` são
 
 Apesar do nome, a tabela é **por rede**. Não há linha por escola.
 
-## Secretarias (21 colunas)
+## Secretarias (22 colunas)
 
 | Bloco | Colunas, na ordem |
 |---|---|
 | Rede | as mesmas 10 da página Escolas |
-| Acesso | Secretaria, Sec. Adjunto e Assistente, Coord. Geral e Assistente, Coord. Geral de Gestão de Pessoas e Assist. |
+| Acesso | Secretaria, Sec. Adjunto e Assistente, Coord. Geral e Assistente, Coord. Geral de Gestão de Pessoas e Assist., Coord. Geral Administrativo e Assist. |
 | Cadastros | Escolas Cadastradas, Escolas Editadas, Profissionais Cadastrados - GPE |
 | Configuração | Áreas do Conhecimento, Componentes Curriculares, Atividades Complementares, Matrizes Curriculares |
 

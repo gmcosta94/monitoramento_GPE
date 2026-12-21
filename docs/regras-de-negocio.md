@@ -45,10 +45,9 @@ O modelo carrega todas as redes. Cada relatório filtra:
 | Coordenador pedagógico | função 11 |
 | Docente | funções 1, 5 e 8 |
 | Monitor | função 7 |
-| Secretaria, nos Grids | perfis 6 a 11 |
-| Secretaria, no Boletim Redes | perfis 6 a 13 |
+| Secretaria | perfis 6 a 13 |
 
-A diferença entre as duas últimas linhas está em [pendências](pendencias.md).
+Quem tem perfil em dois grupos da secretaria conta nos dois. Por isso a soma das colunas por perfil passa um pouco do total.
 
 ## 4. Origem: GPE ou SGP
 

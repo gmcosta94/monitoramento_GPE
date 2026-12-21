@@ -1,5 +1,5 @@
 -- ============================================================
--- GPE | MODELO UNIFICADO | fato_rede_metrica (bloco GPE)  v1.4.1 (05/11/2026: + matriculas_cadastradas_sgp, escolas_cadastradas_total)
+-- GPE | MODELO UNIFICADO | fato_rede_metrica (bloco GPE)  v1.5 (21/12/2026: acessos_secretaria passa a somar os perfis 6 a 13; + acessos_coord_administrativo_assist)
 -- Grão: co_rede × cd_metrica. Formato longo.
 -- Cada métrica é UM CTE que calcula acumulado E semana juntos
 --   → total e semanal não podem divergir na definição.
@@ -151,12 +151,16 @@ grupos_acesso AS (
     UNION ALL SELECT 'acessos_secretaria', 'P', 9
     UNION ALL SELECT 'acessos_secretaria', 'P', 10
     UNION ALL SELECT 'acessos_secretaria', 'P', 11
+    UNION ALL SELECT 'acessos_secretaria', 'P', 12
+    UNION ALL SELECT 'acessos_secretaria', 'P', 13
     UNION ALL SELECT 'acessos_sec_adjunto_assistente', 'P', 6
     UNION ALL SELECT 'acessos_sec_adjunto_assistente', 'P', 7
     UNION ALL SELECT 'acessos_coord_geral_assist_coord', 'P', 8
     UNION ALL SELECT 'acessos_coord_geral_assist_coord', 'P', 9
     UNION ALL SELECT 'acessos_coord_gestao_pessoas_assist', 'P', 10
     UNION ALL SELECT 'acessos_coord_gestao_pessoas_assist', 'P', 11
+    UNION ALL SELECT 'acessos_coord_administrativo_assist', 'P', 12
+    UNION ALL SELECT 'acessos_coord_administrativo_assist', 'P', 13
 ),
 login_grupos AS (
     SELECT lv.co_rede, g.cd_metrica, lv.id, lv.last_login

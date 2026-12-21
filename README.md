@@ -10,7 +10,7 @@ Um único modelo no Power BI calcula cada indicador uma vez. Três relatórios l
 | **Grids GPE** | Equipe de monitoramento | Uma linha por rede, em três tabelas: Geral, Escolas e Secretarias | [grids-gpe.md](grids-gpe/README.md) |
 | **Boletim Redes** | Cada rede (devolutiva) | Duas páginas A4 sobre uma rede | [boletim-redes.md](boletim-redes/README.md) |
 
-> **Fotografia de 21/12/2026.** O código veio dos arquivos `.pbip` salvos: modelo em 15/12, Boletim GPE em 17/12, Boletim Redes em 03/12 e Grids em 30/11. São as mesmas versões abertas no Desktop em 21/12, quando as somas foram conferidas no banco.
+> **Fotografia de 21/12/2026.** O código veio dos arquivos `.pbip` salvos: modelo e Grids em 21/12, Boletim GPE em 17/12 e Boletim Redes em 03/12. As somas foram conferidas no banco em 21/12.
 
 ## Por que um modelo unificado
 

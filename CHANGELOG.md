@@ -2,6 +2,11 @@
 
 Mudanças no modelo unificado e nos relatórios. As datas até 17/12/2026 foram reconstruídas dos cabeçalhos dos SQL, das datas dos arquivos e do histórico de trabalho. As versões anteriores do código não foram guardadas; os trechos que mudaram a regra da semana estão no fim.
 
+## 21/12/2026: acessos da secretaria
+
+- **`fato_gpe` v1.5 e `fato_login` v0.3:** `acessos_secretaria` passa a somar os perfis 6 a 13, como no Boletim Redes. Antes parava no 11. Nas redes ativas, a soma por rede vai de 99.213 para 107.351.
+- **Métrica nova:** `acessos_coord_administrativo_assist` (perfis 12 e 13), com medida e coluna no Grid Secretarias.
+
 ## 21/12/2026: repositório
 
 - Pastas reorganizadas por produto: modelo unificado, Boletim GPE, Grids GPE e Boletim Redes.
