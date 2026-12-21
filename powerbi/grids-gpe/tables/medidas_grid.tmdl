@@ -1,0 +1,400 @@
+/// Uma medida por coluna dos grids (modelo unificado). Nome = cabeçalho do grid.
+table 'Medidas Grid'
+	lineageTag: 6285cdda-cacc-4f32-84cc-41c35d547df2
+
+	/// cd_metrica = acessos
+	measure Acessos =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 1. Acessos
+		lineageTag: d4421a07-e626-49ee-b8db-e34b7285c1ee
+
+	/// cd_metrica = acessos_escola
+	measure 'Acessos - Escola' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_escola" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 1. Acessos
+		lineageTag: 978b2cbc-9489-4d6f-a87c-c7262a172721
+
+	/// cd_metrica = acessos_secretaria
+	measure 'Acessos - Secretaria' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_secretaria" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 1. Acessos
+		lineageTag: 52771089-d2ef-4fda-9c71-a268a899a371
+
+	/// cd_metrica = acessos_diretor_vice
+	measure 'Acessos - Diretor e Vice' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_diretor_vice" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 1. Acessos
+		lineageTag: 0999dec8-bc3e-4b10-9bee-a2da4b1bf67c
+
+	/// cd_metrica = acessos_sec_escolar
+	measure 'Acessos - Secretário Escolar' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_sec_escolar" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 1. Acessos
+		lineageTag: 145ef980-ee10-4527-a905-76bad5e7726d
+
+	/// cd_metrica = acessos_coord_pedagogico
+	measure 'Acessos - Coordenador Pedagógico' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_coord_pedagogico" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 1. Acessos
+		lineageTag: a229b25d-8c9e-4677-94e8-24d95b15ff8d
+
+	/// cd_metrica = acessos_docente
+	measure 'Acessos - Docentes' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_docente" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 1. Acessos
+		lineageTag: 14fd9efe-3b52-41ff-9359-d43c650af8c5
+
+	/// cd_metrica = acessos_monitor
+	measure 'Acessos - Monitores' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_monitor" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 1. Acessos
+		lineageTag: 228f35fc-2033-4f3e-a717-759de8000afb
+
+	/// cd_metrica = acessos_sec_adjunto_assistente
+	measure 'Acessos - Sec. Adjunto e Assistente' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_sec_adjunto_assistente" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 1. Acessos
+		lineageTag: b0a0ea9c-0b87-436a-b9d4-64b64ebe0a97
+
+	/// cd_metrica = acessos_coord_geral_assist_coord
+	measure 'Acessos - Coord. Geral e Assistente' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_coord_geral_assist_coord" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 1. Acessos
+		lineageTag: 86045987-5b7a-43b9-9f64-92a26608f086
+
+	/// cd_metrica = acessos_coord_gestao_pessoas_assist
+	measure 'Acessos - Coord. Geral de Gestão de Pessoas e Assist.' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_coord_gestao_pessoas_assist" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 1. Acessos
+		lineageTag: 6289394e-8c88-4d8d-a05a-3eb4199ba82b
+
+	/// cd_metrica = escolas_cadastradas_gpe
+	measure 'Escolas Cadastradas' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "escolas_cadastradas_gpe" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 2. Cadastros
+		lineageTag: 6567e3e2-afa1-4cf6-ad40-704cc73240d6
+
+	/// cd_metrica = escolas_editadas
+	measure 'Escolas Editadas' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "escolas_editadas" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 2. Cadastros
+		lineageTag: f795cf0a-d5d8-4ff9-9d56-d7823cc4fb5d
+
+	/// cd_metrica = profissionais_cadastrados_total
+	measure 'Profissionais Cadastrados - Total' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "profissionais_cadastrados_total" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 2. Cadastros
+		lineageTag: cb9370bd-7a55-420b-8170-97f90925e01e
+
+	/// cd_metrica = profissionais_cadastrados_gpe
+	measure 'Profissionais Cadastrados - GPE' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "profissionais_cadastrados_gpe" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 2. Cadastros
+		lineageTag: 93fe5391-600d-4b41-8ace-da1c17ab3589
+
+	/// cd_metrica = profissionais_editados
+	measure 'Profissionais Editados' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "profissionais_editados" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 2. Cadastros
+		lineageTag: e5bf27a4-408e-44c0-ae39-3f81605b2e11
+
+	/// cd_metrica = estudantes_cadastrados_total
+	measure 'Estudantes Cadastrados - Total' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "estudantes_cadastrados_total" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 2. Cadastros
+		lineageTag: d4b4cab6-0736-49de-88b6-af458d704bb4
+
+	/// cd_metrica = estudantes_cadastrados_gpe
+	measure 'Estudantes Cadastrados - GPE' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "estudantes_cadastrados_gpe" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 2. Cadastros
+		lineageTag: ab0c2f10-29af-4bff-b545-997e7b44d389
+
+	/// cd_metrica = estudantes_editados
+	measure 'Estudantes Editados' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "estudantes_editados" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 2. Cadastros
+		lineageTag: 1be3e952-6f3c-4479-9cd6-e06c8c27f87d
+
+	/// cd_metrica = matriculas_cadastradas_total
+	measure 'Matrículas Cadastradas - Total' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_cadastradas_total" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 2. Cadastros
+		lineageTag: 0c2b9529-3762-4009-834a-a2aada61d987
+
+	/// cd_metrica = matriculas_cadastradas_gpe
+	measure 'Matrículas Cadastradas - GPE' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_cadastradas_gpe" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 2. Cadastros
+		lineageTag: a586d96c-ac8d-46a8-b423-a2a9cc84380a
+
+	/// cd_metrica = matriculas_educacao_infantil
+	measure 'Matrículas Cadastradas - Ed. Infantil' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_educacao_infantil" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 2. Cadastros
+		lineageTag: b6acd878-5112-45ed-83f1-bb4e19112304
+
+	/// cd_metrica = matriculas_ef_anos_iniciais
+	measure 'Matrículas Cadastradas - Ensino Fundamental (Anos Iniciais)' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_ef_anos_iniciais" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 2. Cadastros
+		lineageTag: ea272976-ea43-4386-ac11-d145c8734d03
+
+	/// cd_metrica = matriculas_ef_anos_finais
+	measure 'Matrículas Cadastradas - Ensino Fundamental (Anos Finais)' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_ef_anos_finais" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 2. Cadastros
+		lineageTag: ec17ffdd-f430-4459-ae02-b26985b580c7
+
+	/// cd_metrica = matriculas_ensino_medio
+	measure 'Matrículas Cadastradas - Ensino Médio' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_ensino_medio" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 2. Cadastros
+		lineageTag: f536ebbc-3b50-4331-8da4-22f3e94bac97
+
+	/// cd_metrica = matriculas_editadas
+	measure 'Matrículas Editadas' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_editadas" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 2. Cadastros
+		lineageTag: 6ed7cc83-8b3b-4af8-9ead-39e8c84b03d7
+
+	/// cd_metrica = calendarios_publicados
+	measure 'Calendários Cadastrados' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "calendarios_publicados" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 3. Configurações
+		lineageTag: 6a500144-fb16-4644-9e6a-a941f7b0e88e
+
+	/// cd_metrica = eventos_editados
+	measure 'Eventos Editados' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "eventos_editados" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 3. Configurações
+		lineageTag: 38760f8a-f118-43c8-a3ea-db5a9c8e5fe6
+
+	/// cd_metrica = areas_conhecimento
+	measure 'Áreas do Conhecimento Cadastradas' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "areas_conhecimento" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 3. Configurações
+		lineageTag: ff46eddc-8834-40a8-aa00-2b8e02d0a4cd
+
+	/// cd_metrica = componentes_curriculares
+	measure 'Componentes Curriculares Cadastrados' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "componentes_curriculares" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 3. Configurações
+		lineageTag: b29a33ed-7e67-4b9f-83dd-de3695a631cc
+
+	/// cd_metrica = atividades_complementares
+	measure 'Atividades Complementares Cadastradas' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "atividades_complementares" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 3. Configurações
+		lineageTag: 29204bdc-afe8-4b9e-839f-b4f8ef602dc7
+
+	/// cd_metrica = matrizes_publicadas
+	measure 'Matrizes Cadastradas' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matrizes_publicadas" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 3. Configurações
+		lineageTag: 2a0d958b-0c89-4189-ab8f-bc47fde99cab
+
+	/// cd_metrica = turmas_cadastradas
+	measure 'Turmas Cadastradas' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "turmas_cadastradas" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 4. Nível escola
+		lineageTag: 7253e844-f7f0-4a04-a820-e360dd545257
+
+	/// cd_metrica = estudantes_enturmados
+	measure 'Estudantes Enturmados' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "estudantes_enturmados" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 4. Nível escola
+		lineageTag: b8849f88-59b5-4fda-8df5-0b58bfbc0706
+
+	/// cd_metrica = docentes_alocados
+	measure 'Docentes Alocados' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "docentes_alocados" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 4. Nível escola
+		lineageTag: 5a4024d7-f253-4f48-aca8-9209060841f1
+
+	/// cd_metrica = quadros_horarios_definidos
+	measure 'Quadros Horários Definidos' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "quadros_horarios_definidos" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 4. Nível escola
+		lineageTag: 58cc2369-3e47-4325-9be5-d456bd679e9f
+
+	/// cd_metrica = estudantes_com_frequencia_enviada
+	measure 'Estudantes com Frequência Enviada' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "estudantes_com_frequencia_enviada" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 4. Nível escola
+		lineageTag: 7c83ee79-4007-45cd-ac49-e85432184763
+
+	/// cd_metrica = estudantes_sem_frequencia
+	measure 'Estudantes sem Frequência Registrada' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "estudantes_sem_frequencia" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 4. Nível escola
+		lineageTag: 90f0c26a-bd81-4749-8fe6-f5ca3a5747b1
+
+	/// cd_metrica = diarios_desempenho_criados
+	measure 'Desempenhos Registrados' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "diarios_desempenho_criados" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 4. Nível escola
+		lineageTag: 55acc4f2-0e4b-442f-adbd-e282e55883e1
+
+	/// cd_metrica = diarios_classe_configurados
+	measure 'Diários de Classe Configurados' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "diarios_classe_configurados" ),
+			    0 )
+		formatString: #,0
+		displayFolder: 4. Nível escola
+		lineageTag: ec0b95a3-a713-433a-aa76-3d189b9654de
+
+	/// Publicadas + não publicadas (Grid Secretaria).
+	measure 'Matrizes Curriculares Cadastradas' = COALESCE ( [Matrizes Cadastradas (todas)], 0 )
+		formatString: #,0
+		displayFolder: 3. Configurações
+		lineageTag: 246812ab-6f6a-487d-befb-abdc54cdda74
+
+	/// estudantes_enturmados / turmas_com_enturmados
+	measure 'Média de Estudantes por Turma' = COALESCE ( [Estudantes por Turma], 0 )
+		formatString: #,0.0
+		displayFolder: 4. Nível escola
+		lineageTag: fe2b9f4e-c448-478a-b23a-31b2bf642ea1
+
+	/// quadros_horarios_criados / turmas_com_quadro_horario (mesma conta do grid atual)
+	measure 'Quadros Horários Definidos por Turma' = COALESCE ( [Quadros de Horário por Turma], 0 )
+		formatString: #,0.0
+		displayFolder: 4. Nível escola
+		lineageTag: 0657f807-168a-4a17-bc5c-9fe7abb0d300
+
+	measure 'Matrículas Cadastradas - Ensino Fundamental (Outros)' =
+			COALESCE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_ef_outros" ),
+			    0 )
+		formatString: 0
+		displayFolder: 2. Cadastros
+		lineageTag: d09373f8-6081-4e3b-8333-23ff536019d2
+
+	column x
+		isHidden
+		lineageTag: cd358460-8535-4ac9-a882-c0881ce4d491
+		isNameInferred
+		sourceColumn: [x]
+
+	partition 'Medidas Grid' = calculated
+		mode: import
+		source = ROW ( "x", 0 )
+

@@ -1,0 +1,40 @@
+expression Adesao_GPE =
+		let
+		  Source = GoogleSheets.Contents("https://docs.google.com/spreadsheets/d/{{PLANILHA_GESTAO_PROG_ID}}/edit?pli=1&gid=570689423#gid=570689423"),
+		  #"Navigation 1" = Source{[name = "Gestao_Prog-GPE", ItemKind = "Table"]}[Data],
+		    #"Promoted Headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars=true]),
+		    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Cod. IBGE", type any}, {"Estado", type text}, {"Município", type text}, {"Redes Federais", type text}, {"Esfera/Dependência", type text}, {"Resposta", type text}, {"Data do Aceite", type any}, {"CPF", type text}, {"Assinado por:", type text}, {"Status Atual", type text}}),
+		    #"Removed Other Columns" = Table.SelectColumns(#"Changed Type",{"Status Atual", "Cod. IBGE"}),
+		    #"Merged Queries" = Table.NestedJoin(#"Removed Other Columns", {"Cod. IBGE"}, cod_ibge, {"co_municipio"}, "cod_ibge", JoinKind.LeftOuter),
+		    #"Expanded cod_ibge1" = Table.ExpandTableColumn(#"Merged Queries", "cod_ibge", {"co_instituicao", "co_instituicao_sgp"}, {"co_instituicao", "co_instituicao_sgp"}),
+		    #"Filtered Rows" = Table.SelectRows(#"Expanded cod_ibge1", each ([co_instituicao] <> null))
+		in
+		    #"Filtered Rows"
+	lineageTag: 33319ee8-af7a-4f7b-b4fd-b98f2c4ed07b
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression cod_ibge =
+		let
+		    Fonte = Value.NativeQuery(AmazonRedshift.Database("{{REDSHIFT_HOST}}","gpe",[Implementation="2.0"]), "SELECT#(lf)    g.co_instituicao,#(lf)    g.co_instituicao_sgp,#(lf)    s.co_municipio#(lf)FROM public.tb_instituicao AS g#(lf)left JOIN sgp2.institucional.tb_instituicao AS s#(lf)    ON s.co_instituicao = g.co_instituicao_sgp#(lf)where g.no_instituicao like '%Secretaria Municipal de Educação%'", null, [EnableFolding=true])
+		in
+		    Fonte
+	lineageTag: 745e0ff0-bc8f-4f5e-8576-e1af10986efd
+
+	annotation PBI_NavigationStepName = Navegação
+
+	annotation PBI_ResultType = Table
+
+expression 'DirectQuery to AS - [GPE] Modelo de Dados Unificado' =
+		let
+		    Source = AnalysisServices.Database("powerbi://api.powerbi.com/v1.0/myorg/{{PBI_WORKSPACE}}", "[GPE] Modelo de Dados Unificado"),
+		    Cubes = Table.Combine(Source[Data]),
+		    Cube = Cubes{[Id="Model", Kind="Cube"]}[Data]
+		in
+		    Cube
+	lineageTag: 29a7a80a-3811-472b-919d-cf270ce274a2
+
+	annotation PBI_IncludeFutureArtifacts = True
+

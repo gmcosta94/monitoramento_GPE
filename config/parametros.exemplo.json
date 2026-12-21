@@ -1,0 +1,10 @@
+{
+  "_leia": "Copie para config/parametros.local.json e preencha. O arquivo local está no .gitignore. Nunca coloque usuário ou senha aqui: as credenciais ficam no Power BI e no gateway.",
+  "REDSHIFT_HOST": "<endereço do cluster, sem a porta>",
+  "PLANILHA_PAAR_ID": "<ID da planilha PAAR no Google Sheets>",
+  "PLANILHA_GESTAO_PROG_ID": "<ID da planilha Gestao_Prog-GPE>",
+  "PBI_WORKSPACE": "<nome do workspace codificado em URL, como aparece depois de /myorg/>",
+  "_substituir": {
+    "<nome de pessoa citado em comentário do código>": "coordenação"
+  }
+}

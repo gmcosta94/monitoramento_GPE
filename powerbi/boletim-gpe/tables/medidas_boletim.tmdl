@@ -1,0 +1,385 @@
+/// Medidas de apresentação do Boletim (textos +N, rótulos, placeholders). Lógica de negócio fica no modelo unificado.
+table 'Medidas Boletim'
+	lineageTag: 41414c5b-7e61-4d27-9f93-17faa6f67aaf
+
+	/// +N da semana da métrica em contexto. Substitui Label Semanal e Progressao Semanal Tabela.
+	measure 'Texto Semana' = "+" & FORMAT ( COALESCE ( [Valor Semana], 0 ), "#,0", "pt-BR" )
+		displayFolder: 1. Acessos e semana
+		lineageTag: ab740616-a969-4a48-88f5-0e2d18b3cda3
+
+	measure 'Texto Novas Redes' =
+			VAR _n = COALESCE ( [Redes Novas na Semana], 0 )
+			RETURN "+" & FORMAT ( _n, "#,0", "pt-BR" ) & IF ( _n = 1, " nova rede", " novas redes" )
+		displayFolder: 1. Acessos e semana
+		lineageTag: a4b5e050-5156-4964-8827-022d674b895c
+
+	/// Rótulo de referência dos cards por função; a função vem do filtro de dim_metrica[cd_metrica] do visual.
+	measure 'Texto Acessos Card' =
+			VAR _quem =
+			    SWITCH ( SELECTEDVALUE ( dim_metrica[cd_metrica] ),
+			        "acessos_escola",           "a nível escola",
+			        "acessos_diretor_vice",     "de diretores e vices",
+			        "acessos_coord_pedagogico", "de coord. pedag.",
+			        "acessos_docente",          "de docentes",
+			        "acessos_sec_escolar", "secretários escolares")
+			RETURN "Acessos " & _quem & " em " & FORMAT ( COALESCE ( [Redes com Registro], 0 ), "#,0", "pt-BR" ) & " redes"
+		displayFolder: 1. Acessos e semana
+		lineageTag: c1cd7a2f-813b-47ea-a46e-53b6c7da312a
+
+	measure 'Texto Nível Escola' = FORMAT ( COALESCE ( [Valor Acumulado], 0 ), "#,0", "pt-BR" ) & " a nível escola"
+		displayFolder: 1. Acessos e semana
+		lineageTag: 2c3120fd-bc2f-4a86-b3cf-a1a866683e06
+
+	/// Data (Brasília) da extração do modelo unificado.
+	measure 'Data Atualização' =
+			VAR _d = [Data Extração]
+			RETURN DATE ( YEAR ( _d ), MONTH ( _d ), DAY ( _d ) )
+		formatString: dd/mm/yyyy
+		displayFolder: 1. Acessos e semana
+		lineageTag: f441ac7d-85a7-4e70-b212-411337d09dce
+
+	/// Matriz: linha 'acessos' = login + acessos antigos (total); demais = Valor Acumulado.
+	measure 'Total Funcionalidade' = [Valor Acumulado]
+		formatString: #,0
+		displayFolder: 2. Funcionalidades e top 3
+		lineageTag: 3c250de7-6f78-47d3-8cf0-cf7e87a342f5
+
+	measure 'Redes Funcionalidade' = [Redes com Registro]
+		formatString: #,0
+		displayFolder: 2. Funcionalidades e top 3
+		lineageTag: b0b5ec83-b89b-40a7-8482-4c4876d85b56
+
+	measure 'Label Barras Cadastro' =
+			SWITCH ( SELECTEDVALUE ( dim_metrica[cd_metrica] ),
+			    "estudantes_cadastrados_gpe", "Novos cadastros de estudantes",
+			    "profissionais_cadastrados_gpe", "Novos cadastros de profissionais", "Novos cadastros de matrículas")
+		displayFolder: 2. Funcionalidades e top 3
+		lineageTag: 961d1e08-1433-467d-859f-ce2c29bef06d
+
+	/// Fim do eixo X do gráfico de novos cadastros (igual ao antigo: no total do visual = soma das barras).
+	measure 'Eixo X Semana' = 1.01 * [Valor Semana]
+		displayFolder: 2. Funcionalidades e top 3
+		lineageTag: aa084bf5-f23a-4ea5-a727-fc5b239412a8
+
+	measure 'Label Top 3' = SELECTEDVALUE ( dim_rede[Nome Top 3] )
+		displayFolder: 2. Funcionalidades e top 3
+		lineageTag: ddd0de9d-b522-4639-aa15-d4ee24103e83
+
+	/// Ignora filtros de rede (como o Boletim antigo; inclui redes de teste).
+	measure 'Integração Valor' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_rede ) )
+		formatString: #,0
+		displayFolder: 3. Integração (todas as redes)
+		lineageTag: bbe9d862-bf01-4724-bbf3-2c3de6ede46b
+
+	measure 'Integração Redes' = CALCULATE ( [Redes com Registro], REMOVEFILTERS ( dim_rede ) )
+		formatString: #,0
+		displayFolder: 3. Integração (todas as redes)
+		lineageTag: 26d3b9a5-8d50-457b-8cc4-871d9a0ffdb4
+
+	measure 'Integração Texto Semana' = "+" & FORMAT ( COALESCE ( CALCULATE ( [Valor Semana], REMOVEFILTERS ( dim_rede ) ), 0 ), "#,0", "pt-BR" )
+		displayFolder: 3. Integração (todas as redes)
+		lineageTag: e279dc9f-7530-4147-953f-eafa91ec82aa
+
+	measure 'Integração Texto Redes Novas' = "+" & FORMAT ( COALESCE ( CALCULATE ( [Redes Novas na Semana], REMOVEFILTERS ( dim_rede ) ), 0 ), "#,0", "pt-BR" )
+		displayFolder: 3. Integração (todas as redes)
+		lineageTag: 2b3de3a6-1b9e-495e-8122-3842b9bb648f
+
+	measure 'Integração Taxa' = CALCULATE ( [Taxa Sucesso Integração], REMOVEFILTERS ( dim_rede ) )
+		formatString: 0.0%
+		displayFolder: 3. Integração (todas as redes)
+		lineageTag: c271dbf4-690a-4c7b-9e0d-ec1faa5cc549
+
+	/// Use na formatação condicional do selo: > 0 verde, < 0 vermelho.
+	measure 'Integração Variação p.p.' = CALCULATE ( [Variação Taxa Integração (p.p.)], REMOVEFILTERS ( dim_rede ) )
+		formatString: +0.0;-0.0;0.0
+		displayFolder: 3. Integração (todas as redes)
+		lineageTag: 6ea3c77c-1e95-44ab-a4ca-ff778296044a
+
+	measure 'Integração Label Variação' = FORMAT ( [Integração Variação p.p.], "+0.0;-0.0;0.0", "pt-BR" ) & " p.p."
+		displayFolder: 3. Integração (todas as redes)
+		lineageTag: 5f0e1f3a-6ac3-48a5-9680-8e302cd09d0f
+
+	measure 'Integração Complemento' = 1 - [Integração Taxa]
+		formatString: 0.0%
+		displayFolder: 3. Integração (todas as redes)
+		lineageTag: 3f73e88e-f965-43b5-a99d-6ea7a1e0bf98
+
+	measure Placeholder = 0
+		formatString: 0
+		lineageTag: 2a69c92b-33db-4f88-be2e-555799cb6499
+
+	measure 'Total Estudantes Cadastrados' =
+			-- formato: #,0
+			CALCULATE (
+			    [Valor Acumulado],
+			    REMOVEFILTERS ( dim_metrica ),
+			    dim_metrica[cd_metrica] = "estudantes_cadastrados_total"
+			)
+		formatString: #,0
+		displayFolder: 2. Funcionalidades e top 3
+		lineageTag: 46b1eb96-0a24-4bd1-95cd-78b221ae9fac
+
+	measure 'Total Profissionais Cadastrados' =
+			-- formato: #,0
+			CALCULATE (
+			    [Valor Acumulado],
+			    REMOVEFILTERS ( dim_metrica ),
+			    dim_metrica[cd_metrica] = "profissionais_cadastrados_total"
+			)
+		formatString: #,0
+		displayFolder: 2. Funcionalidades e top 3
+		lineageTag: 85e6e230-9b75-4e2c-b979-01a6c636eb69
+
+	/// Valor da fatia (GPE ou SGP) da métrica filtrada no visual (dim_metrica[cd_metrica] = ..._gpe ou ..._sgp). 0 em vez de vazio.
+	measure 'Origem Valor' = COALESCE ( [Valor Acumulado], 0 )
+		formatString: #,0
+		displayFolder: 4. Roscas por origem
+		lineageTag: d2a316d3-94bf-4cb9-850d-0d7d6e0304f3
+
+	/// Fatia / (GPE + SGP) da mesma entidade. Funciona para profissionais_cadastrados_*, estudantes_cadastrados_* e matriculas_cadastradas_*: o par é achado trocando o sufixo _gpe/_sgp.
+	measure 'Origem %' =
+			VAR _cd   = SELECTEDVALUE ( dim_metrica[cd_metrica] )
+			VAR _suf  = RIGHT ( _cd, 4 )
+			VAR _base = LEFT ( _cd, LEN ( _cd ) - 4 )
+			VAR _par  =
+			    CALCULATE (
+			        [Valor Acumulado],
+			        REMOVEFILTERS ( dim_metrica ),
+			        dim_metrica[cd_metrica] IN { _base & "_gpe", _base & "_sgp" }
+			    )
+			RETURN
+			    IF ( _suf IN { "_gpe", "_sgp" }, DIVIDE ( COALESCE ( [Valor Acumulado], 0 ), _par ) )
+		formatString: 0.0%
+		displayFolder: 4. Roscas por origem
+		lineageTag: 4615c149-bfc1-4083-a8cd-f7118f2ba31d
+
+	/// Rótulo da linha abaixo da rosca: 'migrados do SGP' ou 'cadastrados no GPE por N redes' (feminino para matrículas).
+	measure 'Texto Origem' =
+			VAR _cd  = SELECTEDVALUE ( dim_metrica[cd_metrica] )
+			VAR _fem = LEFT ( _cd, 10 ) = "matriculas"
+			VAR _red = COALESCE ( [Redes com Registro], 0 )
+			RETURN
+			    SWITCH (
+			        RIGHT ( _cd, 4 ),
+			        "_sgp", IF ( _fem, "migradas do SGP", "migrados do SGP" ),
+			        "_gpe", "via GPE por " & FORMAT ( _red, "#,0", "pt-BR" ) & IF ( _red = 1, " rede", " redes" )
+			    )
+		displayFolder: 4. Roscas por origem
+		lineageTag: c345ffa2-58eb-459f-8a45-19118013a9e9
+
+	/// Centro da rosca de matrículas. = GPE + SGP (nenhuma matrícula tem as duas origens; validado 05/11/2026).
+	measure 'Total Matrículas Cadastradas' =
+			-- formato: #,0
+			CALCULATE (
+			    [Valor Acumulado],
+			    REMOVEFILTERS ( dim_metrica ),
+			    dim_metrica[cd_metrica] = "matriculas_cadastradas_total"
+			)
+		formatString: #,0
+		displayFolder: 2. Funcionalidades e top 3
+		lineageTag: 6108ab61-e0ed-46a3-859a-b467da92a4a9
+
+	/// Número e percentual da fatia numa linha só (ex.: 127.543  58,7%). Use como valor principal do card; filtro do visual em dim_metrica[cd_metrica].
+	measure 'Texto Origem Valor %' = FORMAT ( [Origem Valor], "#,0", "pt-BR" ) & "   " & FORMAT ( [Origem %], "0.0%", "pt-BR" )
+		displayFolder: 4. Roscas por origem
+		lineageTag: f6a39d58-bfcf-4b8c-b2e1-37adba03f4aa
+
+	/// KPI: matrículas distintas alteradas pela planilha.
+	measure 'Movimentação Matrículas' = [Matrículas Movimentadas] + 0
+		formatString: #,0
+		displayFolder: 5. Movimentação de matrículas
+		lineageTag: 49c9ef4e-da0e-4938-9c6e-096e628c55fd
+
+	/// +N matrículas com 1ª movimentação nos últimos 7 dias.
+	measure 'Movimentação Texto Semana' = "+" & FORMAT ( [Matrículas Movimentadas Novas na Semana] + 0, "#,0", "pt-BR" )
+		displayFolder: 5. Movimentação de matrículas
+		lineageTag: 1ed8ff7e-333f-477e-8aa8-6baf0bb5ce92
+
+	/// KPI: alterações de matrícula feitas pela planilha (fato_movimentacao).
+	measure 'Movimentação Total' = [Movimentações] + 0
+		formatString: #,0
+		displayFolder: 5. Movimentação de matrículas
+		lineageTag: b3052a3f-5779-4881-b17a-5c68910d1135
+
+	/// +N movimentações nos últimos 7 dias.
+	measure 'Movimentação Texto Total Semana' = "+" & FORMAT ( [Movimentações na Semana] + 0, "#,0", "pt-BR" )
+		displayFolder: 5. Movimentação de matrículas
+		lineageTag: 65d1d07a-7e54-4903-8751-664cc29178a7
+
+	/// KPI: redes com ao menos uma matrícula alterada pela planilha.
+	measure 'Movimentação Redes' = [Redes que Movimentaram] + 0
+		formatString: #,0
+		displayFolder: 5. Movimentação de matrículas
+		lineageTag: a8082d48-8ad3-4fd5-a895-09d2a1a4bb97
+
+	/// +N redes com 1ª movimentação nos últimos 7 dias.
+	measure 'Movimentação Texto Redes Semana' = "+" & FORMAT ( [Redes Novas na Semana (Movimentação)] + 0, "#,0", "pt-BR" )
+		displayFolder: 5. Movimentação de matrículas
+		lineageTag: 2c03ed0f-6518-4d52-a590-a2eeb8dcf56c
+
+	/// KPI: escolas com ao menos uma matrícula alterada pela planilha.
+	measure 'Movimentação Escolas' = [Escolas que Movimentaram] + 0
+		formatString: #,0
+		displayFolder: 5. Movimentação de matrículas
+		lineageTag: 35d3081b-6c71-4d2d-baa6-91cd01778698
+
+	/// +N escolas com 1ª movimentação nos últimos 7 dias.
+	measure 'Movimentação Texto Escolas Semana' = "+" & FORMAT ( [Escolas Novas na Semana (Movimentação)] + 0, "#,0", "pt-BR" )
+		displayFolder: 5. Movimentação de matrículas
+		lineageTag: b5f862ed-1151-41de-8a19-76068917cecc
+
+	/// Matrículas movimentadas na etapa da linha (Mov Etapa) e no ano em contexto.
+	measure 'Mov Etapa Total' = CALCULATE ( [Matrículas Movimentadas], TREATAS ( VALUES ( 'Mov Etapa'[Etapa] ), fato_movimentacao[no_grupo_etapa] ) )
+		formatString: #,0
+		displayFolder: 5. Movimentação de matrículas\Gráficos
+		lineageTag: 560c23b4-7879-4f5b-8bc0-a366382385ca
+
+	/// Matrículas da etapa/ano com nu_ordem_tipo = 1.
+	measure 'Mov Aprovados' = CALCULATE ( [Mov Etapa Total], fato_movimentacao[nu_ordem_tipo] = 1 )
+		formatString: #,0
+		displayFolder: 5. Movimentação de matrículas\Gráficos
+		lineageTag: a69ae112-e15e-46ef-bfe1-24e212a9dd11
+
+	/// Matrículas da etapa/ano com nu_ordem_tipo = 2.
+	measure 'Mov Reprovados' = CALCULATE ( [Mov Etapa Total], fato_movimentacao[nu_ordem_tipo] = 2 )
+		formatString: #,0
+		displayFolder: 5. Movimentação de matrículas\Gráficos
+		lineageTag: 95a56e0a-a39d-42a0-a79f-8948e44f5482
+
+	/// Matrículas da etapa/ano com nu_ordem_tipo = 3.
+	measure 'Mov Concluintes' = CALCULATE ( [Mov Etapa Total], fato_movimentacao[nu_ordem_tipo] = 3 )
+		formatString: #,0
+		displayFolder: 5. Movimentação de matrículas\Gráficos
+		lineageTag: 7f30222d-f0f1-49f2-b924-9f5f1ab62597
+
+	/// Matrículas da etapa/ano com nu_ordem_tipo = 4.
+	measure 'Mov Transferências' = CALCULATE ( [Mov Etapa Total], fato_movimentacao[nu_ordem_tipo] = 4 )
+		formatString: #,0
+		displayFolder: 5. Movimentação de matrículas\Gráficos
+		lineageTag: 377a02e5-34d9-4fe6-8844-f55f8bc17bfb
+
+	/// Matrículas da etapa/ano com nu_ordem_tipo = 5.
+	measure 'Mov Evasões' = CALCULATE ( [Mov Etapa Total], fato_movimentacao[nu_ordem_tipo] = 5 )
+		formatString: #,0
+		displayFolder: 5. Movimentação de matrículas\Gráficos
+		lineageTag: b051789f-60be-41af-8561-b5e3d0e3ad67
+
+	/// Matrículas da etapa/ano com nu_ordem_tipo = 6.
+	measure 'Mov Correções' = CALCULATE ( [Mov Etapa Total], fato_movimentacao[nu_ordem_tipo] = 6 )
+		formatString: #,0
+		displayFolder: 5. Movimentação de matrículas\Gráficos
+		lineageTag: a982ce02-9c22-4e82-8474-fc39d2784847
+
+	/// Matrículas da etapa/ano com nu_ordem_tipo = 7.
+	measure 'Mov Outros Motivos' = CALCULATE ( [Mov Etapa Total], fato_movimentacao[nu_ordem_tipo] = 7 )
+		formatString: #,0
+		displayFolder: 5. Movimentação de matrículas\Gráficos
+		lineageTag: 96902028-c902-41e3-b2e1-3f28689cb6e3
+
+	/// Gráfico (SVG) de desfechos do ciclo por etapa: barra 100% aprovados/concluintes/reprovados para os 2 últimos anos letivos, com total à direita. Linha some se a etapa não tem movimentação.
+	measure 'Mov SVG Desfechos' =
+			VAR _anos = TOPN ( 2, VALUES ( fato_movimentacao[nu_ano_letivo] ), fato_movimentacao[nu_ano_letivo], DESC )
+			VAR _nAnos = COUNTROWS ( _anos )
+			VAR _anoMax = MAXX ( _anos, fato_movimentacao[nu_ano_letivo] )
+			VAR _temDados = SUMX ( _anos, [Mov Etapa Total] + 0 )
+			VAR _W = 354
+			VAR _linhas = ADDCOLUMNS ( _anos, "@a", [Mov Aprovados] + 0, "@c", [Mov Concluintes] + 0, "@r", [Mov Reprovados] + 0 )
+			VAR _corpo =
+			    CONCATENATEX ( _linhas,
+			        VAR _ano = fato_movimentacao[nu_ano_letivo]
+			        VAR _y = IF ( _nAnos = 2 && _ano = _anoMax, 28, 0 )
+			        VAR _s = [@a] + [@c] + [@r]
+			        VAR _wa = DIVIDE ( [@a], _s ) * _W
+			        VAR _wc = DIVIDE ( [@c], _s ) * _W
+			        VAR _wr = DIVIDE ( [@r], _s ) * _W
+			        VAR _pill =
+			            "<rect x='0' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='38' height='18' rx='9' fill='" & IF ( _ano = _anoMax, "%230B265D", "%23EEF1F6" ) & "'/>"
+			                & "<text x='19' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='10' font-weight='700' fill='" & IF ( _ano = _anoMax, "white", "%2333415C" ) & "'>" & FORMAT ( _ano, "0" ) & "</text>"
+			        VAR _barras =
+			            IF ( _s = 0,
+			                "<rect x='46' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='354' height='18' rx='3' fill='white' stroke='%23C9D1DE' stroke-dasharray='3 2'/><text x='54' y='" & FORMAT ( _y + 17.5, "0.0", "en-US" ) & "' font-size='9.5' fill='%237A869F'>Sem desfechos registrados</text>",
+			                ""
+			                    & IF ( _wa > 0, "<rect x='" & FORMAT ( 46, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='" & FORMAT ( _wa, "0.0", "en-US" ) & "' height='18' fill='%232E8540'/>"
+			                        & IF ( _wa >= 44, "<text x='" & FORMAT ( 46 + _wa / 2, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='9.5' font-weight='700' fill='white'>" & FORMAT ( DIVIDE ( [@a], _s ) * 100, "0.0", "pt-BR" ) & "%25" & "</text>" ) )
+			                    & IF ( _wc > 0, "<rect x='" & FORMAT ( 46 + _wa, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='" & FORMAT ( _wc, "0.0", "en-US" ) & "' height='18' fill='%231F6FD1'/>"
+			                        & IF ( _wc >= 44, "<text x='" & FORMAT ( 46 + _wa + _wc / 2, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='9.5' font-weight='700' fill='white'>" & FORMAT ( DIVIDE ( [@c], _s ) * 100, "0.0", "pt-BR" ) & "%25" & "</text>" ) )
+			                    & IF ( _wr > 0, "<rect x='" & FORMAT ( 46 + _wa + _wc, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='" & FORMAT ( _wr, "0.0", "en-US" ) & "' height='18' fill='%23D23B3B'/>"
+			                        & IF ( _wr >= 44, "<text x='" & FORMAT ( 46 + _wa + _wc + _wr / 2, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='9.5' font-weight='700' fill='white'>" & FORMAT ( DIVIDE ( [@r], _s ) * 100, "0.0", "pt-BR" ) & "%25" & "</text>" ) )
+			            )
+			        VAR _tot = "<text x='458' y='" & FORMAT ( _y + 18.5, "0.0", "en-US" ) & "' text-anchor='end' font-size='12' font-weight='700' fill='" & IF ( _s = 0, "%237A869F", "%230B1F4D" ) & "'>" & IF ( _s = 0, "%E2%80%94", FORMAT ( _s, "#,0", "pt-BR" ) ) & "</text>"
+			        RETURN _pill & _barras & _tot
+			    )
+			RETURN IF ( _temDados > 0, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='460' height='56' viewBox='0 0 460 56' font-family='Segoe UI, Arial, sans-serif'>" & _corpo & "</svg>" )
+		displayFolder: 5. Movimentação de matrículas\Gráficos
+		lineageTag: dd4e3204-7776-4aa8-99bf-6fa9e598558e
+		dataCategory: ImageUrl
+
+	/// Gráfico (SVG) de outras movimentações por etapa: barras empilhadas (transferência, evasão/abandono, correção, outras) na mesma escala para os 2 últimos anos letivos, com total à direita.
+	measure 'Mov SVG Outras' =
+			VAR _anos = TOPN ( 2, VALUES ( fato_movimentacao[nu_ano_letivo] ), fato_movimentacao[nu_ano_letivo], DESC )
+			VAR _nAnos = COUNTROWS ( _anos )
+			VAR _anoMax = MAXX ( _anos, fato_movimentacao[nu_ano_letivo] )
+			VAR _temDados = SUMX ( _anos, [Mov Etapa Total] + 0 )
+			VAR _W = 354
+			VAR _max = MAX ( 1, MAXX ( ALL ( 'Mov Etapa' ), MAXX ( _anos, [Mov Transferências] + [Mov Evasões] + [Mov Correções] + [Mov Outros Motivos] + 0 ) ) )
+			VAR _linhas = ADDCOLUMNS ( _anos, "@t", [Mov Transferências] + 0, "@e", [Mov Evasões] + 0, "@c", [Mov Correções] + 0, "@o", [Mov Outros Motivos] + 0 )
+			VAR _corpo =
+			    CONCATENATEX ( _linhas,
+			        VAR _ano = fato_movimentacao[nu_ano_letivo]
+			        VAR _y = IF ( _nAnos = 2 && _ano = _anoMax, 28, 0 )
+			        VAR _s = [@t] + [@e] + [@c] + [@o]
+			        VAR _wt = [@t] / _max * _W
+			        VAR _we = [@e] / _max * _W
+			        VAR _wc = [@c] / _max * _W
+			        VAR _wo = [@o] / _max * _W
+			        VAR _pill =
+			            "<rect x='0' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='38' height='18' rx='9' fill='" & IF ( _ano = _anoMax, "%230B265D", "%23EEF1F6" ) & "'/>"
+			                & "<text x='19' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='10' font-weight='700' fill='" & IF ( _ano = _anoMax, "white", "%2333415C" ) & "'>" & FORMAT ( _ano, "0" ) & "</text>"
+			        VAR _barras =
+			            IF ( _s = 0,
+			                "<rect x='46' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='1.5' height='18' fill='%23C9D1DE'/><text x='54' y='" & FORMAT ( _y + 17.5, "0.0", "en-US" ) & "' font-size='9.5' fill='%237A869F'>Nenhuma movimenta%C3%A7%C3%A3o</text>",
+			                ""
+			                    & IF ( _wt > 0, "<rect x='" & FORMAT ( 46, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='" & FORMAT ( _wt, "0.0", "en-US" ) & "' height='18' fill='%230B3D91'/>"
+			                        & IF ( _wt >= 16, "<text x='" & FORMAT ( 46 + _wt / 2, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='9.5' font-weight='700' fill='white'>" & FORMAT ( [@t], "#,0", "pt-BR" ) & "</text>" ) )
+			                    & IF ( _we > 0, "<rect x='" & FORMAT ( 46 + _wt, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='" & FORMAT ( _we, "0.0", "en-US" ) & "' height='18' fill='%23F2A93B'/>"
+			                        & IF ( _we >= 16, "<text x='" & FORMAT ( 46 + _wt + _we / 2, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='9.5' font-weight='700' fill='%230B1F4D'>" & FORMAT ( [@e], "#,0", "pt-BR" ) & "</text>" ) )
+			                    & IF ( _wc > 0, "<rect x='" & FORMAT ( 46 + _wt + _we, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='" & FORMAT ( _wc, "0.0", "en-US" ) & "' height='18' fill='%238AB6EC'/>"
+			                        & IF ( _wc >= 16, "<text x='" & FORMAT ( 46 + _wt + _we + _wc / 2, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='9.5' font-weight='700' fill='%230B1F4D'>" & FORMAT ( [@c], "#,0", "pt-BR" ) & "</text>" ) )
+			                    & IF ( _wo > 0, "<rect x='" & FORMAT ( 46 + _wt + _we + _wc, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='" & FORMAT ( _wo, "0.0", "en-US" ) & "' height='18' fill='%239AA5B8'/>"
+			                        & IF ( _wo >= 16, "<text x='" & FORMAT ( 46 + _wt + _we + _wc + _wo / 2, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='9.5' font-weight='700' fill='white'>" & FORMAT ( [@o], "#,0", "pt-BR" ) & "</text>" ) )
+			            )
+			        VAR _tot = "<text x='458' y='" & FORMAT ( _y + 18.5, "0.0", "en-US" ) & "' text-anchor='end' font-size='12' font-weight='700' fill='" & IF ( _s = 0, "%237A869F", "%230B1F4D" ) & "'>" & FORMAT ( _s, "#,0", "pt-BR" ) & "</text>"
+			        RETURN _pill & _barras & _tot
+			    )
+			RETURN IF ( _temDados > 0, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='460' height='56' viewBox='0 0 460 56' font-family='Segoe UI, Arial, sans-serif'>" & _corpo & "</svg>" )
+		displayFolder: 5. Movimentação de matrículas\Gráficos
+		lineageTag: d755b3a2-692e-455c-9ae5-69a07fd49281
+		dataCategory: ImageUrl
+
+	/// Título da dica (tooltip) dos gráficos de movimentação.
+	measure 'Mov Tooltip Etapa' = SELECTEDVALUE ( 'Mov Etapa'[Rótulo] )
+		displayFolder: 5. Movimentação de matrículas\Gráficos
+		lineageTag: 6e09327b-299c-4278-b9b6-102f7c97daa6
+
+	/// Total de desfechos (aprovados + concluintes + reprovados) da etapa/ano; zero quando não há, para a linha do ano aparecer na dica.
+	measure 'Mov Total Desfechos' = [Mov Aprovados] + [Mov Concluintes] + [Mov Reprovados] + 0
+		formatString: #,0
+		displayFolder: 5. Movimentação de matrículas\Gráficos
+		lineageTag: dca828e8-c814-4236-b647-62dba4ee1b01
+
+	/// Total de outras movimentações (transferência + evasão + correção + outras) da etapa/ano; zero quando não há.
+	measure 'Mov Total Outras' = [Mov Transferências] + [Mov Evasões] + [Mov Correções] + [Mov Outros Motivos] + 0
+		formatString: #,0
+		displayFolder: 5. Movimentação de matrículas\Gráficos
+		lineageTag: b571952d-5295-4666-a5be-263eeae29806
+
+	column x
+		isHidden
+		lineageTag: 57ed18b3-9b12-4e5b-8b3d-3d72884fb6f0
+		isNameInferred
+		sourceColumn: [x]
+
+	partition 'Medidas Boletim' = calculated
+		mode: import
+		source = ROW ( "x", 0 )
+

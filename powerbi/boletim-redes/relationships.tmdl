@@ -1,0 +1,36 @@
+relationship 9437977a-63df-4b3f-8577-48f88fcf335f
+	fromColumn: fato_gpe.co_rede
+	toColumn: dim_rede.co_rede
+
+relationship da824996-f38f-49ed-bbae-e58abcaf11cf
+	fromColumn: fato_gpe.cd_metrica
+	toColumn: dim_metrica.cd_metrica
+
+relationship fe6dd4f4-1e52-4cfd-97c7-9d064774afc6
+	fromColumn: fato_login.co_rede
+	toColumn: dim_rede.co_rede
+
+relationship e83b4b25-0209-4bda-966a-554dd88e2ca4
+	fromColumn: fato_login.cd_metrica
+	toColumn: dim_metrica.cd_metrica
+
+relationship ae0a4efc-ac39-48a3-bab8-f4ccf48c11c4
+	fromColumn: dim_escola.co_rede
+	toColumn: dim_rede.co_rede
+
+relationship f6d232f1-3b58-4f98-9081-2d10e4e0c8d7
+	fromColumn: fato_escola.co_escola
+	toColumn: dim_escola.co_escola
+
+relationship 55d5d6a4-febf-4849-84bc-cd5566b889d7
+	fromColumn: fato_rede_ano.co_rede
+	toColumn: dim_rede.co_rede
+
+relationship 8ae80611-076a-49c3-9572-bb0aebbd02d7
+	fromColumn: fato_rede_ano.nu_ano_letivo
+	toColumn: dim_ano_letivo.nu_ano_letivo
+
+relationship 522151be-bcf1-46a8-a543-731c9203a10c
+	fromColumn: fato_rede_ano.cd_grupo
+	toColumn: dim_grupo_acesso.cd_grupo
+

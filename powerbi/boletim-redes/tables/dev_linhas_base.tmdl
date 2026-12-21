@@ -1,0 +1,34 @@
+/// Linhas fixas da tabela 'Base cadastral' (página 1). no_linha nas linhas; medidas 'Dev Base *' nas colunas. cd_metrica = código em fato_rede_ano; fl_ano = 1 se a linha respeita a segmentação de ano letivo.
+table 'Dev Linhas Base'
+	lineageTag: b2ffc42e-03dd-4fbc-8594-2685df013cbf
+
+	column nu_ordem
+		isHidden
+		lineageTag: 85bb3640-9cdc-45d2-ae3b-42183f533c78
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [nu_ordem]
+
+	column no_linha
+		lineageTag: 3859d233-6519-45e9-a4f2-70ceb4e6da47
+		isNameInferred
+		sourceColumn: [no_linha]
+		sortByColumn: nu_ordem
+
+	column cd_metrica
+		isHidden
+		lineageTag: 73669976-b8b5-4fbc-b2cc-3ccf6d7ce77c
+		isNameInferred
+		sourceColumn: [cd_metrica]
+
+	column fl_ano
+		isHidden
+		lineageTag: a9620519-3d1a-473a-87c1-e4e0121bc2d0
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [fl_ano]
+
+	partition 'Dev Linhas Base' = calculated
+		mode: import
+		source = DATATABLE ( "nu_ordem", INTEGER, "no_linha", STRING, "cd_metrica", STRING, "fl_ano", INTEGER, { { 1, "Escolas cadastradas", "escolas_cadastradas_total", 0 }, { 2, "Escolas com cadastro atualizado", "-", 0 }, { 3, "Profissionais cadastrados", "profissionais_cadastrados_total", 0 }, { 4, "Estudantes cadastrados", "estudantes_cadastrados_total", 1 }, { 5, "Matrículas · Ed. Infantil", "matriculas_educacao_infantil", 1 }, { 6, "Matrículas · EF Anos Iniciais", "matriculas_ef_anos_iniciais", 1 }, { 7, "Matrículas · EF Anos Finais", "matriculas_ef_anos_finais", 1 }, { 8, "Matrículas · Total", "matriculas_ativas", 1 }, { 9, "Matrículas por estudante", "-", 1 } } )
+

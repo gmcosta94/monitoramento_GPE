@@ -1,0 +1,18 @@
+# parâmetros reais e credenciais
+config/parametros.local.json
+.env
+*.pem
+*.key
+# Power BI: cache com dados e configurações locais
+**/.pbi/
+*.pbix
+*.abf
+# extrações
+*.csv
+!dicionario/*.csv
+*.xlsx
+# sistema
+__pycache__/
+.DS_Store
+._*
+Thumbs.db

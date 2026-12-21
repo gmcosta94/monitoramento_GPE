@@ -1,0 +1,36 @@
+model Model
+	culture: pt-BR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		fastCombine
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["data_atual","Adesao_GPE","DirectQuery to AS - [GPE] Modelo de Dados Unificado"]
+
+annotation PBI_ProTooling = ["DevMode","MCP-PBIModeling"]
+
+ref table data_atual
+ref table DateTableTemplate_2570e69e-c77e-41c0-9714-af7594688745
+ref table LocalDateTable_acb748e7-6b3f-4d33-ac88-23b85b20cf61
+ref table dim_rede
+ref table fato_gpe
+ref table q_param_extracao
+ref table dim_metrica
+ref table 'Medidas - Modelo'
+ref table 'Medidas Boletim'
+ref table fato_login
+ref table dim_escola
+ref table fato_escola
+ref table dim_ano_letivo
+ref table dim_grupo_acesso
+ref table fato_rede_ano
+ref table fato_movimentacao
+ref table 'Métrica Movimentação'
+ref table 'Mov Etapa'
+
+ref cultureInfo pt-BR
+

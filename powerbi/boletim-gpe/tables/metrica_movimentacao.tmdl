@@ -1,0 +1,32 @@
+/// Seletor (desconectado) da métrica exibida nos gráficos de movimentação. Sem seleção = Matrículas.
+table 'Métrica Movimentação'
+	lineageTag: adc1d428-a6a8-4c6f-a758-1c4764a25c7b
+
+	column Métrica
+		dataType: string
+		lineageTag: f272e226-3632-4b1b-8c01-5e823ff8b6fc
+		summarizeBy: none
+		sourceColumn: [Métrica]
+		sortByColumn: Ordem
+
+		annotation SummarizationSetBy = Automatic
+
+	column Ordem
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e93483ec-464f-4473-8fae-e695d6dc57f7
+		summarizeBy: none
+		sourceColumn: [Ordem]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Métrica Movimentação' = calculated
+		mode: import
+		source =
+				DATATABLE (
+				    "Métrica", STRING,
+				    "Ordem", INTEGER,
+				    { { "Movimentações", 0 }, { "Matrículas", 1 }, { "Redes", 2 }, { "Escolas", 3 } }
+				)
+

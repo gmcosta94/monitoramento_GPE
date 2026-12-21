@@ -1,0 +1,257 @@
+/// Tabela só de medidas (sem dados).
+table 'Medidas - Modelo'
+	lineageTag: d01caca7-9e5c-4587-80ff-f7532e9a80db
+
+	/// Soma de fato_gpe[vl_acumulado]. Use com uma métrica no contexto (dim_metrica).
+	measure 'Valor Acumulado' = ```
+			
+			   -- acessos: 1 por login (CPF) no total; por rede, o mesmo número de antes
+			   IF ( ISEMPTY ( fato_login ),
+			        SUM ( fato_gpe[vl_acumulado] ),
+			        DISTINCTCOUNT ( fato_login[id_login] ) )
+			```
+		formatString: #,0
+		displayFolder: 1. Base
+		lineageTag: 27834935-7793-4946-832f-c4d10b5bd049
+
+	/// Soma de fato_gpe[vl_semana] (semana corrente, segunda 00:00 BRT).
+	measure 'Valor Semana' =
+			IF ( ISEMPTY ( fato_login ),
+			        SUM ( fato_gpe[vl_semana] ),
+			        CALCULATE ( DISTINCTCOUNT ( fato_login[id_login] ), fato_login[fl_semana] = 1 ) + 0 )
+		formatString: #,0
+		displayFolder: 1. Base
+		lineageTag: 1d43ee4c-562f-43de-9dcd-4b3add821d3a
+
+	measure 'Redes com Registro' = CALCULATE ( DISTINCTCOUNT ( fato_gpe[co_rede] ), fato_gpe[vl_acumulado] > 0 )
+		formatString: #,0
+		displayFolder: 1. Base
+		lineageTag: 85fadc2f-17dd-4ed4-8849-70d7b8dcbc4b
+
+	measure 'Redes com Registro na Semana' = CALCULATE ( DISTINCTCOUNT ( fato_gpe[co_rede] ), fato_gpe[vl_semana] > 0 )
+		formatString: #,0
+		displayFolder: 1. Base
+		lineageTag: c7b3683f-698d-4287-9a98-e0c593497ddf
+
+	/// Redes cuja 1ª ocorrência da métrica caiu na semana corrente (+N redes).
+	measure 'Redes Novas na Semana' = CALCULATE ( DISTINCTCOUNT ( fato_gpe[co_rede] ), fato_gpe[fl_nova_na_semana] = 1 )
+		formatString: #,0
+		displayFolder: 1. Base
+		lineageTag: 5583b25d-e7a5-4df0-8ca2-c2c498cd5ba4
+
+	/// Logins + dias de acesso antigo com uso do GPE (pré-log).
+	measure 'Acessos com Antigos GPE' =
+			CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos" )
+			    + CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_antigos_gpe" )
+		formatString: #,0
+		displayFolder: 2. Acessos
+		lineageTag: 0e89d20d-9e44-4ca6-b6ff-7ea39291a2c9
+
+	/// Logins + dias de acesso antigo total, inclui dados vindos do SGP (pré-log).
+	measure 'Acessos com Antigos Total' =
+			CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos" )
+			    + CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_antigos_total" )
+		formatString: #,0
+		displayFolder: 2. Acessos
+		lineageTag: 2ed00dae-ca1d-4f17-bb3e-e5ec43f30faa
+
+	measure 'Redes com Acesso (login)' = CALCULATE ( DISTINCTCOUNT ( fato_gpe[co_rede] ), REMOVEFILTERS ( dim_metrica ), fato_gpe[cd_metrica] = "acessos" )
+		formatString: #,0
+		displayFolder: 2. Acessos
+		lineageTag: 1fef900a-c052-4ca0-a1e9-e82b5439c5d4
+
+	measure 'Redes com Acesso (login + antigos GPE)' = CALCULATE ( DISTINCTCOUNT ( fato_gpe[co_rede] ), REMOVEFILTERS ( dim_metrica ), fato_gpe[cd_metrica] IN { "acessos", "acessos_antigos_gpe" } )
+		formatString: #,0
+		displayFolder: 2. Acessos
+		lineageTag: 8ca6b42c-60f6-4799-8840-06e90c594a90
+
+	measure 'Redes com Acesso (login + antigos total)' = CALCULATE ( DISTINCTCOUNT ( fato_gpe[co_rede] ), REMOVEFILTERS ( dim_metrica ), fato_gpe[cd_metrica] IN { "acessos", "acessos_antigos_total" } )
+		formatString: #,0
+		displayFolder: 2. Acessos
+		lineageTag: 31b56fe5-4540-457b-9b10-39160df9d59b
+
+	measure 'Estudantes por Turma' =
+			DIVIDE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "estudantes_enturmados" ),
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "turmas_com_enturmados" ) )
+		formatString: #,0.0
+		displayFolder: 3. Razões
+		lineageTag: d6f0451a-e3e7-4ffe-ba19-9d7f2ebc1832
+
+	measure 'Quadros de Horário por Turma' =
+			DIVIDE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "quadros_horarios_criados" ),
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "turmas_com_quadro_horario" ) )
+		formatString: #,0.0
+		displayFolder: 3. Razões
+		lineageTag: 4a44f2af-25cb-45b6-afc5-6e6bf13855ff
+
+	measure 'Frequências por Matrícula' =
+			DIVIDE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "frequencias_enviadas" ),
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_com_frequencia_enviada" ) )
+		formatString: #,0.0
+		displayFolder: 3. Razões
+		lineageTag: 011aa707-5bcb-4b19-a241-15efbd2591c2
+
+	measure 'Matrizes Cadastradas (todas)' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] IN { "matrizes_publicadas", "matrizes_nao_publicadas" } )
+		formatString: #,0
+		displayFolder: 3. Razões
+		lineageTag: f27002d7-ac04-4ba1-bd11-b5097f3bd435
+
+	measure '% Escolas com Frequência Lançada' =
+			DIVIDE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "escolas_com_frequencia_lancada" ),
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "escolas_ativas" ) )
+		formatString: 0.0%
+		displayFolder: 3. Razões
+		lineageTag: 92e72309-0d3e-4e28-baf2-5fd09d6c8b1b
+
+	measure '% Escolas com Desempenho Lançado' =
+			DIVIDE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "escolas_com_desempenho_lancado" ),
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "escolas_ativas" ) )
+		formatString: 0.0%
+		displayFolder: 3. Razões
+		lineageTag: db21d0f9-0529-498c-bf00-ed3b131314ba
+
+	measure '% Diários de Desempenho em Uso' =
+			DIVIDE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "diarios_desempenho_em_uso" ),
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "diarios_desempenho_criados" ) )
+		formatString: 0.0%
+		displayFolder: 3. Razões
+		lineageTag: 9085fe3c-30e0-4ac1-83fb-7e17b7870f01
+
+	measure '% Turmas com Ciclo Completo' =
+			DIVIDE (
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "turmas_ciclo_completo" ),
+			    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "turmas_cadastradas" ) )
+		formatString: 0.0%
+		displayFolder: 3. Razões
+		lineageTag: d5b080e4-358a-46bf-8471-636b7196b50f
+
+	measure 'Taxa Sucesso Integração' =
+			VAR _cad = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_cadastrados" )
+			VAR _atu = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_atualizados" )
+			VAR _err = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_com_erro" )
+			RETURN DIVIDE ( _cad + _atu, _cad + _atu + _err )
+		formatString: 0.0%
+		displayFolder: 4. Integração
+		lineageTag: 407b4ce6-63f2-49b2-86f5-f6f5988df1e4
+
+	measure 'Taxa Sucesso Integração Início Semana' =
+			VAR _cad = CALCULATE ( [Valor Acumulado] - [Valor Semana], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_cadastrados" )
+			VAR _atu = CALCULATE ( [Valor Acumulado] - [Valor Semana], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_atualizados" )
+			VAR _err = CALCULATE ( [Valor Acumulado] - [Valor Semana], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_com_erro" )
+			RETURN DIVIDE ( _cad + _atu, _cad + _atu + _err )
+		formatString: 0.0%
+		displayFolder: 4. Integração
+		lineageTag: 5c77e7e9-4e67-4da6-b1c7-e60d15873e3f
+
+	measure 'Variação Taxa Integração (p.p.)' = ( [Taxa Sucesso Integração] - [Taxa Sucesso Integração Início Semana] ) * 100
+		formatString: +0.0;-0.0;0.0
+		displayFolder: 4. Integração
+		lineageTag: e1af7dbd-08e8-4182-9c7b-f07309ed8e15
+
+	measure 'Semana Início' = MAX ( q_param_extracao[dt_semana_ini] )
+		formatString: dd/MM/yyyy
+		displayFolder: 5. Rótulos
+		lineageTag: 689dc722-beb1-4fee-ad0d-d2a8b3ae5dff
+
+	measure 'Semana Fim' = MAX ( q_param_extracao[dt_semana_fim] )
+		formatString: dd/MM/yyyy
+		displayFolder: 5. Rótulos
+		lineageTag: 6ab8ec59-fd55-4b6a-9d3c-9fcdd81a1537
+
+	measure 'Data Extração' = MAX ( q_param_extracao[dt_extracao] )
+		formatString: dd/MM/yyyy HH:mm
+		displayFolder: 5. Rótulos
+		lineageTag: 42dfbf85-013a-4f29-a0bd-31249354faa7
+
+	measure 'Rótulo Semana' = "Semana de " & FORMAT ( [Semana Início], "dd/MM" ) & " a " & FORMAT ( [Semana Fim], "dd/MM" )
+		displayFolder: 5. Rótulos
+		lineageTag: 9c7c8053-46f3-48f9-a8c8-e32e20f860da
+
+	/// Alterações de matrícula feitas pela planilha de movimentação (1 linha = 1 alteração no histórico).
+	measure Movimentações = COUNTROWS ( fato_movimentacao )
+		formatString: #,0
+		displayFolder: 6. Movimentação de matrículas
+		lineageTag: 3e488db8-72d4-422d-8146-be1ed7538301
+
+	/// Matrículas distintas alteradas pela planilha de movimentação.
+	measure 'Matrículas Movimentadas' = DISTINCTCOUNT ( fato_movimentacao[co_matricula] )
+		formatString: #,0
+		displayFolder: 6. Movimentação de matrículas
+		lineageTag: f6d183ea-9f74-400e-83e9-e1ccf1f6ed18
+
+	/// Escolas com ao menos uma matrícula alterada pela planilha. Não soma entre etapas/tipos.
+	measure 'Escolas que Movimentaram' = DISTINCTCOUNT ( fato_movimentacao[co_escola] )
+		formatString: #,0
+		displayFolder: 6. Movimentação de matrículas
+		lineageTag: 1008dafd-2739-4488-87a3-5eea39955a52
+
+	measure 'Redes que Movimentaram' = DISTINCTCOUNT ( fato_movimentacao[co_rede] )
+		formatString: #,0
+		displayFolder: 6. Movimentação de matrículas
+		lineageTag: f790f59e-a560-49d8-a077-84644cc06fe3
+
+	/// Movimentações nos últimos 7 dias (incluindo hoje, BRT).
+	measure 'Movimentações na Semana' = CALCULATE ( COUNTROWS ( fato_movimentacao ), fato_movimentacao[fl_semana] = 1 )
+		formatString: #,0
+		displayFolder: 6. Movimentação de matrículas
+		lineageTag: fc0c5074-1389-44c0-b379-ee605a2b6fb9
+
+	/// Matrículas cuja 1ª movimentação caiu nos últimos 7 dias (+N do acumulado).
+	measure 'Matrículas Movimentadas Novas na Semana' =
+			COUNTROWS (
+			    FILTER (
+			        VALUES ( fato_movimentacao[co_matricula] ),
+			        CALCULATE ( COUNTROWS ( fato_movimentacao ), fato_movimentacao[fl_semana] = 1 ) > 0
+			            && CALCULATE ( COUNTROWS ( fato_movimentacao ), fato_movimentacao[fl_semana] = 0 ) = 0
+			    )
+			)
+		formatString: #,0
+		displayFolder: 6. Movimentação de matrículas
+		lineageTag: e114d0aa-795c-4bd5-98bd-91323bae75ab
+
+	/// Escolas cuja 1ª movimentação caiu nos últimos 7 dias (+N do acumulado).
+	measure 'Escolas Novas na Semana (Movimentação)' =
+			COUNTROWS (
+			    FILTER (
+			        VALUES ( fato_movimentacao[co_escola] ),
+			        CALCULATE ( COUNTROWS ( fato_movimentacao ), fato_movimentacao[fl_semana] = 1 ) > 0
+			            && CALCULATE ( COUNTROWS ( fato_movimentacao ), fato_movimentacao[fl_semana] = 0 ) = 0
+			    )
+			)
+		formatString: #,0
+		displayFolder: 6. Movimentação de matrículas
+		lineageTag: b5fec914-07a7-427a-bdc9-10f14cc67bef
+
+	/// Redes cuja 1ª movimentação caiu nos últimos 7 dias (+N do acumulado).
+	measure 'Redes Novas na Semana (Movimentação)' =
+			COUNTROWS (
+			    FILTER (
+			        VALUES ( fato_movimentacao[co_rede] ),
+			        CALCULATE ( COUNTROWS ( fato_movimentacao ), fato_movimentacao[fl_semana] = 1 ) > 0
+			            && CALCULATE ( COUNTROWS ( fato_movimentacao ), fato_movimentacao[fl_semana] = 0 ) = 0
+			    )
+			)
+		formatString: #,0
+		displayFolder: 6. Movimentação de matrículas
+		lineageTag: a637d47b-37a5-41c5-b20b-56ecb4bf2a5b
+
+	column x
+		dataType: int64
+		isHidden
+		lineageTag: 61107024-34ba-42bd-8c47-33b8b8393b58
+		sourceColumn: x
+
+	partition 'Medidas - Modelo' = m
+		mode: import
+		source =
+				let
+				    Fonte = #table(type table [x = Int64.Type], {})
+				in
+				    Fonte
+

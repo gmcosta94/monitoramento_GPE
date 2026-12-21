@@ -1,0 +1,40 @@
+relationship AutoDetected_8721dedd-5579-44f3-8b36-cda14526d085
+	fromColumn: fato_gpe.co_rede
+	toColumn: dim_rede.co_rede
+
+relationship AutoDetected_4b46e2fe-fa35-42f8-8c30-f083660bdea3
+	fromColumn: fato_gpe.cd_metrica
+	toColumn: dim_metrica.cd_metrica
+
+relationship fato_login_co_rede_dim_rede_co_rede
+	fromColumn: fato_login.co_rede
+	toColumn: dim_rede.co_rede
+
+relationship fato_login_cd_metrica_dim_metrica_cd_metrica
+	fromColumn: fato_login.cd_metrica
+	toColumn: dim_metrica.cd_metrica
+
+relationship dim_escola_co_rede_dim_rede
+	fromColumn: dim_escola.co_rede
+	toColumn: dim_rede.co_rede
+
+relationship fato_escola_co_escola_dim_escola
+	fromColumn: fato_escola.co_escola
+	toColumn: dim_escola.co_escola
+
+relationship fato_rede_ano_co_rede_dim_rede
+	fromColumn: fato_rede_ano.co_rede
+	toColumn: dim_rede.co_rede
+
+relationship fato_rede_ano_ano_dim_ano_letivo
+	fromColumn: fato_rede_ano.nu_ano_letivo
+	toColumn: dim_ano_letivo.nu_ano_letivo
+
+relationship fato_rede_ano_grupo_dim_grupo_acesso
+	fromColumn: fato_rede_ano.cd_grupo
+	toColumn: dim_grupo_acesso.cd_grupo
+
+relationship fato_movimentacao_dim_rede
+	fromColumn: fato_movimentacao.co_rede
+	toColumn: dim_rede.co_rede
+

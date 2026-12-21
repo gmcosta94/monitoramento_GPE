@@ -1,0 +1,844 @@
+/// Medidas de apresentação da Devolutiva das Redes (Boletim Redes). Regras gerais ficam no modelo unificado.
+table 'Medidas - Boletim Redes'
+	lineageTag: ff496aed-4a92-489d-ac34-6402abad610c
+
+	/// Data (Brasília) da extração do modelo. É a 'data de referência' da devolutiva.
+	measure 'Dev Data Referência' =
+			VAR _d = [Data Extração]
+			RETURN IF ( NOT ISBLANK ( _d ), DATE ( YEAR ( _d ), MONTH ( _d ), DAY ( _d ) ) )
+		formatString: dd/MM/yyyy
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: cba792a2-0062-48ab-8728-6e2efa711379
+
+	/// Município / UF da rede selecionada.
+	measure 'Dev Rede Título' =
+			IF (
+			    HASONEVALUE ( dim_rede[co_rede] ),
+			    SELECTEDVALUE ( dim_rede[no_municipio] ) & " / " & SELECTEDVALUE ( dim_rede[sg_uf] ),
+			    "Selecione uma rede" )
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: 711a33db-ec09-4b46-b31d-0ab7df4b36c7
+
+	measure 'Dev Rede Subtítulo' =
+			IF (
+			    HASONEVALUE ( dim_rede[co_rede] ),
+			    "Rede " & LOWER ( SELECTEDVALUE ( dim_rede[no_dependencia_adm] ) ) & " · Cód. " & SELECTEDVALUE ( dim_rede[co_rede] ) & " no GPE" )
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: 1490e12c-ce6b-480b-82b7-b3e0a3818798
+
+	measure 'Dev Cód IBGE Texto' = IF ( HASONEVALUE ( dim_rede[co_rede] ), "Cód. IBGE " & SELECTEDVALUE ( dim_rede[co_ibge] ) )
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: 6cd330c9-ea5b-4ecd-a055-ef0f6eb20487
+
+	measure 'Dev Referência Texto' = "Referência: " & FORMAT ( [Dev Data Referência], "dd/MM/yyyy", "pt-BR" )
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: d70067c7-76af-4b27-98b8-d816451d2ec3
+
+	/// Vigente = 'Termo Aceito' na Gestao_Prog-GPE (Status Atual). Mês/ano da adesão ainda não está no modelo.
+	measure 'Dev Adesão Status' =
+			SWITCH (
+			    SELECTEDVALUE ( dim_rede[ds_status_termo] ),
+			    "Termo Aceito", "Vigente",
+			    "Revogado",     "Revogada",
+			    "Não iniciado", "Não iniciada",
+			    "Sem informação" )
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: f01cfe6e-1d94-41f5-8092-e6af2fd5168d
+
+	/// 1 se a adesão está vigente. Use para o ícone/cor do card.
+	measure 'Dev Adesão Vigente' = IF ( SELECTEDVALUE ( dim_rede[ds_status_termo] ) = "Termo Aceito", 1, 0 )
+		formatString: 0
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: 8378bd32-9827-4e8a-958a-9406df9f224c
+
+	/// Último login de qualquer usuário da rede (secretaria ou escola).
+	measure 'Dev Último Acesso' = CALCULATE ( MAX ( fato_gpe[dt_ultima_ocorrencia] ), REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos" )
+		formatString: dd/MM/yyyy
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: c88b156a-6f06-454f-908f-95766785db3a
+
+	measure 'Dev Dias desde Último Acesso' =
+			VAR _ult = [Dev Último Acesso]
+			VAR _ref = [Dev Data Referência]
+			RETURN IF ( NOT ISBLANK ( _ult ), MAX ( 0, INT ( _ref - _ult ) ) )
+		formatString: #,0
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: ee04f00d-8427-4fe3-a21c-e4256caf5a0e
+
+	/// 'hoje', 'há 1 dia', 'há N dias'.
+	measure 'Dev Último Acesso Texto' =
+			VAR _n = [Dev Dias desde Último Acesso]
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISBLANK ( _n ), "Sem acesso registrado",
+			        _n = 0, "hoje",
+			        _n = 1, "há 1 dia",
+			        "há " & FORMAT ( _n, "#,0", "pt-BR" ) & " dias" )
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: 63f0539b-f159-4536-948b-05721635021a
+
+	/// Logins acumulados de todos os usuários da rede (sem acessos antigos pré-log).
+	measure 'Dev Acessos da Rede' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos" )
+		formatString: #,0
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: b308dd8d-2720-4ddc-bea7-4479346e2487
+
+	measure 'Dev Grau de Maturidade' = SELECTEDVALUE ( dim_rede[Grau de Maturidade] )
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: 255f61ea-8f8f-4ac9-93af-cbabe68f907c
+
+	measure 'Dev Diagnóstico IU Texto' =
+			VAR _iu = SELECTEDVALUE ( dim_rede[ds_classificacao_iu] )
+			RETURN "IU: " & IF ( ISBLANK ( _iu ), "sem classificação", SUBSTITUTE ( _iu, " - ", " – " ) )
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: db30d80f-8e89-44f4-9907-1674af59b8fa
+
+	/// Escolas não excluídas (GPE + migradas do SGP), todas as situações.
+	measure 'Dev Escolas Cadastradas' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "escolas_cadastradas_total" ) + 0
+		formatString: #,0
+		displayFolder: 2. Base cadastral
+		lineageTag: 83c32483-8c3f-4a28-8c43-8c950b2b461b
+
+	/// Escolas não excluídas com situação 1 (dim_escola[fl_em_atividade]). Denominador de 'escolas com acesso' e universo de 'escolas que pedem atenção'. Mesma foto da fato_escola.
+	measure 'Dev Escolas em Atividade' = CALCULATE ( COUNTROWS ( dim_escola ), dim_escola[fl_em_atividade] = 1 ) + 0
+		formatString: #,0
+		displayFolder: 2. Base cadastral
+		lineageTag: 10232c65-8d52-4367-ab5f-8230650a7ad3
+
+	measure 'Dev Profissionais Cadastrados' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "profissionais_cadastrados_total" ) + 0
+		formatString: #,0
+		displayFolder: 2. Base cadastral
+		lineageTag: e57fb620-e306-44b3-b0e6-fe6cd87bf98f
+
+	/// Respeita a segmentação de ano letivo.
+	measure 'Dev Estudantes Cadastrados' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "estudantes_cadastrados_total", fato_rede_ano[cd_grupo] = "-" ) + 0
+		formatString: #,0
+		displayFolder: 2. Base cadastral
+		lineageTag: 9dbefc38-7ff9-4232-88e9-fd61bab13226
+
+	/// Respeita a segmentação de ano letivo.
+	measure 'Dev Matrículas Ed. Infantil' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "matriculas_educacao_infantil", fato_rede_ano[cd_grupo] = "-" ) + 0
+		formatString: #,0
+		displayFolder: 2. Base cadastral
+		lineageTag: b1a6f497-e88a-472c-ab87-477ae2609cf8
+
+	/// Respeita a segmentação de ano letivo.
+	measure 'Dev Matrículas EF Anos Iniciais' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "matriculas_ef_anos_iniciais", fato_rede_ano[cd_grupo] = "-" ) + 0
+		formatString: #,0
+		displayFolder: 2. Base cadastral
+		lineageTag: 44c03ec6-7468-483a-bdfd-577a1a1e5bef
+
+	/// Respeita a segmentação de ano letivo.
+	measure 'Dev Matrículas EF Anos Finais' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "matriculas_ef_anos_finais", fato_rede_ano[cd_grupo] = "-" ) + 0
+		formatString: #,0
+		displayFolder: 2. Base cadastral
+		lineageTag: b5791f97-3015-44fa-9528-9ee7e5c05e7b
+
+	/// Respeita a segmentação de ano letivo.
+	measure 'Dev Matrículas Total' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "matriculas_ativas", fato_rede_ano[cd_grupo] = "-" ) + 0
+		formatString: #,0
+		displayFolder: 2. Base cadastral
+		lineageTag: 4fd24339-d10c-4387-a522-530d299ea60a
+
+	measure 'Dev Matrículas por Estudante' = DIVIDE ( [Dev Matrículas Total], [Dev Estudantes Cadastrados] )
+		formatString: #,0.00
+		displayFolder: 2. Base cadastral
+		lineageTag: f201622c-33e4-4677-84ce-bfcf8c8410ac
+
+	measure 'Dev Média Estudantes por Escola' = DIVIDE ( [Dev Estudantes Cadastrados], [Dev Escolas Cadastradas] )
+		formatString: #,0
+		displayFolder: 2. Base cadastral
+		lineageTag: 99e81929-b6a0-4d1c-be55-f58cc98f023b
+
+	measure 'Dev Média Profissionais por Escola' = DIVIDE ( [Dev Profissionais Cadastrados], [Dev Escolas Cadastradas] )
+		formatString: #,0
+		displayFolder: 2. Base cadastral
+		lineageTag: d767fbd3-869c-47ff-938d-862ce67581ba
+
+	/// Respeita a segmentação de ano letivo.
+	measure 'Dev Estudantes Enturmados' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "estudantes_enturmados", fato_rede_ano[cd_grupo] = "-" ) + 0
+		formatString: #,0
+		displayFolder: 2. Base cadastral
+		lineageTag: 1e5cbcf5-a06b-4ecd-ae7a-a60f26848677
+
+	measure 'Dev Enturmados Complemento' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			VAR _t = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "turmas_com_enturmados", fato_rede_ano[cd_grupo] = "-" ) + 0
+			RETURN "em " & FORMAT ( _t, "#,0", "pt-BR" ) & IF ( _t = 1, " turma", " turmas" )
+		displayFolder: 2. Base cadastral
+		lineageTag: 47464a26-c026-4051-bc49-f648726bb571
+
+	/// Respeita a segmentação de ano letivo.
+	measure 'Dev Calendários Escolares' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "calendarios_publicados", fato_rede_ano[cd_grupo] = "-" ) + 0
+		formatString: #,0
+		displayFolder: 2. Base cadastral
+		lineageTag: 9878776e-b41e-43b4-ab60-c0737debc3fb
+
+	/// Quadros de horário criados (não excluídos).
+	measure 'Dev Quadros de Horário' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "quadros_horarios_criados" ) + 0
+		formatString: #,0
+		displayFolder: 2. Base cadastral
+		lineageTag: c31ed49d-6edf-4a00-8347-0320daac8468
+
+	measure 'Dev Quadros Complemento' =
+			VAR _d = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "diarios_classe_configurados" ) + 0
+			RETURN "para " & FORMAT ( _d, "#,0", "pt-BR" ) & IF ( _d = 1, " diário configurado", " diários configurados" )
+		displayFolder: 2. Base cadastral
+		lineageTag: 9ea7f771-f4b9-42de-8b6c-5ec786faaad7
+
+	/// Pessoas (não vínculos) alocadas em turma × componente.
+	measure 'Dev Docentes Alocados' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "docentes_alocados" ) + 0
+		formatString: #,0
+		displayFolder: 2. Base cadastral
+		lineageTag: 78c009c9-4c6a-4778-a702-551864841b8a
+
+	/// Logins com perfil de secretaria vigente, perfis 6 a 13 (o fato_gpe usa 6 a 11).
+	measure 'Dev Acessos Secretaria' = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[cd_grupo] = "sec_total" ) + 0
+		formatString: #,0
+		displayFolder: 3. Acessos
+		lineageTag: 2af1ea8e-1f59-4e33-af5b-5f82fc31cf43
+
+	measure 'Dev % Acessos Secretaria' = DIVIDE ( [Dev Acessos Secretaria], [Dev Acessos da Rede] )
+		formatString: 0.0%
+		displayFolder: 3. Acessos
+		lineageTag: a602d80a-16e4-4c5c-8b7c-48bd071e613e
+
+	measure 'Dev % Acessos Secretaria Texto' = FORMAT ( [Dev % Acessos Secretaria], "0.0%", "pt-BR" ) & " dos acessos da rede"
+		displayFolder: 3. Acessos
+		lineageTag: f649a2c8-e3ef-45d4-a27d-c97dd9a3cbfe
+
+	/// Perfil de secretaria (6 a 13, um a um) com menos logins acumulados, entre os perfis com ≥1 profissional cadastrado.
+	measure 'Dev Perfil Menor Uso' =
+			VAR _g =
+			    FILTER (
+			        ADDCOLUMNS (
+			            CALCULATETABLE ( VALUES ( dim_grupo_acesso[cd_grupo] ), dim_grupo_acesso[ds_nivel] = "Secretaria", dim_grupo_acesso[fl_individual] = 1 ),
+			            "@cad", CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), fato_rede_ano[cd_metrica] = "profissionais_cadastrados", fato_rede_ano[nu_ano_letivo] = 0, REMOVEFILTERS ( dim_ano_letivo ) ),
+			            "@ac", CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[nu_ano_letivo] = 0, REMOVEFILTERS ( dim_ano_letivo ) ) + 0,
+			            "@prof", CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), fato_rede_ano[cd_metrica] = "profissionais_com_acesso", fato_rede_ano[nu_ano_letivo] = 0, REMOVEFILTERS ( dim_ano_letivo ) ) + 0,
+			            "@ord", CALCULATE ( MAX ( dim_grupo_acesso[nu_ordem] ) ),
+			            "@nome", CALCULATE ( MAX ( dim_grupo_acesso[no_grupo] ) ) ),
+			        [@cad] > 0 )
+			VAR _min = TOPN ( 1, _g, [@ac], ASC, [@ord], ASC )
+			RETURN IF ( ISEMPTY ( _g ), "Sem perfis de secretaria cadastrados", MAXX ( _min, [@nome] ) )
+		displayFolder: 3. Acessos
+		lineageTag: afb06bc7-4ed7-4071-969e-b1db92428f5e
+
+	measure 'Dev Perfil Menor Uso Acessos' =
+			VAR _g =
+			    FILTER (
+			        ADDCOLUMNS (
+			            CALCULATETABLE ( VALUES ( dim_grupo_acesso[cd_grupo] ), dim_grupo_acesso[ds_nivel] = "Secretaria", dim_grupo_acesso[fl_individual] = 1 ),
+			            "@cad", CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), fato_rede_ano[cd_metrica] = "profissionais_cadastrados", fato_rede_ano[nu_ano_letivo] = 0, REMOVEFILTERS ( dim_ano_letivo ) ),
+			            "@ac", CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[nu_ano_letivo] = 0, REMOVEFILTERS ( dim_ano_letivo ) ) + 0,
+			            "@ord", CALCULATE ( MAX ( dim_grupo_acesso[nu_ordem] ) ) ),
+			        [@cad] > 0 )
+			VAR _min = TOPN ( 1, _g, [@ac], ASC, [@ord], ASC )
+			RETURN MAXX ( _min, [@ac] )
+		formatString: #,0
+		displayFolder: 3. Acessos
+		lineageTag: 8a9f36aa-79eb-4972-b669-95b2b32c986f
+
+	measure 'Dev Perfil Menor Uso Texto' =
+			VAR _g =
+			    FILTER (
+			        ADDCOLUMNS (
+			            CALCULATETABLE ( VALUES ( dim_grupo_acesso[cd_grupo] ), dim_grupo_acesso[ds_nivel] = "Secretaria", dim_grupo_acesso[fl_individual] = 1 ),
+			            "@cad", CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), fato_rede_ano[cd_metrica] = "profissionais_cadastrados", fato_rede_ano[nu_ano_letivo] = 0, REMOVEFILTERS ( dim_ano_letivo ) ),
+			            "@ac", CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[nu_ano_letivo] = 0, REMOVEFILTERS ( dim_ano_letivo ) ) + 0,
+			            "@prof", CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), fato_rede_ano[cd_metrica] = "profissionais_com_acesso", fato_rede_ano[nu_ano_letivo] = 0, REMOVEFILTERS ( dim_ano_letivo ) ) + 0,
+			            "@ord", CALCULATE ( MAX ( dim_grupo_acesso[nu_ordem] ) ) ),
+			        [@cad] > 0 )
+			VAR _min = TOPN ( 1, _g, [@ac], ASC, [@ord], ASC )
+			VAR _a = MAXX ( _min, [@ac] )
+			VAR _p = MAXX ( _min, [@prof] )
+			RETURN
+			    FORMAT ( _a, "#,0", "pt-BR" ) & IF ( _a = 1, " acesso acumulado", " acessos acumulados" )
+			        & UNICHAR ( 10 ) & "realizados por " & FORMAT ( _p, "#,0", "pt-BR" ) & IF ( _p = 1, " profissional", " profissionais distintos" )
+		displayFolder: 3. Acessos
+		lineageTag: 85e30d7e-b642-4b9d-9cf0-51bbdbd99e93
+
+	measure 'Dev Integração Cadastrados' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_cadastrados" ) + 0
+		formatString: #,0
+		displayFolder: 4. Integração
+		lineageTag: f3dd18d3-13a1-4794-915e-351b791e4719
+
+	measure 'Dev Integração Atualizados' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_atualizados" ) + 0
+		formatString: #,0
+		displayFolder: 4. Integração
+		lineageTag: b943f9be-b83a-480a-abc9-bade18230679
+
+	measure 'Dev Integração Com Erro' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_com_erro" ) + 0
+		formatString: #,0
+		displayFolder: 4. Integração
+		lineageTag: 15583f46-b5db-434f-a9af-9b451917d997
+
+	/// Cadastrados + atualizados + com erro (sem ignorados: o modelo não traz qt_ignorados).
+	measure 'Dev Integração Processados' = [Dev Integração Cadastrados] + [Dev Integração Atualizados] + [Dev Integração Com Erro]
+		formatString: #,0
+		displayFolder: 4. Integração
+		lineageTag: 8b673134-0606-4791-b6a4-ee67aa89e5fb
+
+	measure 'Dev % Integração Cadastrados' = DIVIDE ( [Dev Integração Cadastrados], [Dev Integração Processados] )
+		formatString: 0.0%
+		displayFolder: 4. Integração
+		lineageTag: 588e8353-f7a9-4a18-a4f7-5154ec16eae9
+
+	measure 'Dev % Integração Atualizados' = DIVIDE ( [Dev Integração Atualizados], [Dev Integração Processados] )
+		formatString: 0.0%
+		displayFolder: 4. Integração
+		lineageTag: d7d6eee8-d67c-45e1-ac2f-408c37ba87e2
+
+	measure 'Dev % Integração Com Erro' = DIVIDE ( [Dev Integração Com Erro], [Dev Integração Processados] )
+		formatString: 0.0%
+		displayFolder: 4. Integração
+		lineageTag: 519cc7d1-3026-4c25-bce1-6785df474688
+
+	/// (cadastrados + atualizados) ÷ processados. Igual a [Taxa Sucesso Integração].
+	measure 'Dev Integração Taxa Sucesso' = DIVIDE ( [Dev Integração Cadastrados] + [Dev Integração Atualizados], [Dev Integração Processados] )
+		formatString: 0.0%
+		displayFolder: 4. Integração
+		lineageTag: 55c62ae8-7549-4b10-924d-fcf0ddc7749e
+
+	/// Formatação condicional (valor do campo): ≤50% vermelho, até 70% amarelo, >70% verde.
+	measure 'Dev Integração Cor Taxa' =
+			VAR _t = [Dev Integração Taxa Sucesso]
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISBLANK ( _t ), "#9AA0A6",
+			        _t <= 0.5, "#B8001F",
+			        _t <= 0.7, "#FFB606",
+			        "#2EB34A" )
+		displayFolder: 4. Integração
+		lineageTag: b2900680-c521-40f4-96c1-9a63ef5bcf59
+
+	measure 'Dev Integração Último Envio' = CALCULATE ( MAX ( fato_gpe[dt_ultima_ocorrencia] ), REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_envios" )
+		formatString: dd/MM/yyyy
+		displayFolder: 4. Integração
+		lineageTag: 8b86ac76-dac4-439d-8429-033cf66ab4bd
+
+	measure 'Dev Acessos Diretores e Vices' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_diretor_vice" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes
+		lineageTag: 51316172-3184-44d6-97a2-dec47b97e11f
+
+	measure 'Dev Acessos Docentes' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_docente" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes
+		lineageTag: 8b275dc8-2e30-43bd-a35b-0b94cc132e31
+
+	measure 'Dev Acessos Sec. Escolares' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_sec_escolar" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes
+		lineageTag: c9cece93-bfc4-4a70-924c-adffcf7916ec
+
+	measure 'Dev Acessos Monitores' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_monitor" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes
+		lineageTag: e5442512-41ae-4f29-90f1-9189bedb2f91
+
+	measure 'Dev Acessos Coord. Pedagógicos' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_coord_pedagogico" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes
+		lineageTag: bb1c49da-cbb4-4e3f-b84b-f29734c6238c
+
+	/// Registros de frequência (mono + poli) no recorte de ano letivo.
+	measure 'Dev Frequências Informadas' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "frequencias_enviadas", fato_rede_ano[cd_grupo] = "-" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes\Frequências
+		lineageTag: f0521188-fde1-4b0e-b1c7-1533e4653f0e
+
+	measure 'Dev Matrículas com Frequência' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "matriculas_com_frequencia_enviada", fato_rede_ano[cd_grupo] = "-" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes\Frequências
+		lineageTag: 225f1e15-dc72-4ce7-9138-8060e27c37b1
+
+	measure 'Dev Frequências Complemento' =
+			VAR _m = [Dev Matrículas com Frequência]
+			RETURN "para " & FORMAT ( _m, "#,0", "pt-BR" ) & IF ( _m = 1, " matrícula", " matrículas" )
+		displayFolder: 5. Escola e docentes
+		lineageTag: bdbed74c-1a9d-4214-a4c9-a00beff1f752
+
+	measure 'Dev Estudantes com Frequência' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "estudantes_com_frequencia_enviada", fato_rede_ano[cd_grupo] = "-" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes\Frequências
+		lineageTag: 5a4d3525-4313-45dd-9755-ab9b2469da63
+
+	measure 'Dev % Estudantes com Frequência' = DIVIDE ( [Dev Estudantes com Frequência], [Dev Estudantes Cadastrados] )
+		formatString: 0.0%
+		displayFolder: 5. Escola e docentes
+		lineageTag: aa7ff589-3c95-46e3-bdd5-2d2f06be7012
+
+	/// Estudantes com ≥1 nota, conceito ou diagnóstico lançado.
+	measure 'Dev Estudantes com Desempenho' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "estudantes_com_desempenho_lancado", fato_rede_ano[cd_grupo] = "-" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes\Frequências
+		lineageTag: 1a406b88-3ac3-4231-bb02-a1de39d47f92
+
+	measure 'Dev % Estudantes com Desempenho' = DIVIDE ( [Dev Estudantes com Desempenho], [Dev Estudantes Cadastrados] )
+		formatString: 0.0%
+		displayFolder: 5. Escola e docentes
+		lineageTag: d39b9430-e829-4291-9b98-ebcfd3e6d9da
+
+	/// Escolas em atividade com ≥1 login de usuário da escola nos últimos 30 dias (fato_escola vl_d30).
+	measure 'Dev Escolas com Acesso D-30' = CALCULATE ( DISTINCTCOUNT ( fato_escola[co_escola] ), fato_escola[cd_metrica] = "acessos_escola", fato_escola[vl_d30] > 0, dim_escola[fl_em_atividade] = 1 ) + 0
+		formatString: #,0
+		displayFolder: 6. Escolas\Acesso por período
+		lineageTag: 3ce15600-5f8c-45a3-95a1-12a7270c42ea
+
+	/// Janela de 60 a 30 dias antes da referência (vl_d60).
+	measure 'Dev Escolas com Acesso D-60' = CALCULATE ( DISTINCTCOUNT ( fato_escola[co_escola] ), fato_escola[cd_metrica] = "acessos_escola", fato_escola[vl_d60] > 0, dim_escola[fl_em_atividade] = 1 ) + 0
+		formatString: #,0
+		displayFolder: 6. Escolas\Acesso por período
+		lineageTag: b78f7b95-f1af-4d39-ad2b-e301afe3c958
+
+	/// Janela de 90 a 60 dias antes da referência (vl_d90).
+	measure 'Dev Escolas com Acesso D-90' = CALCULATE ( DISTINCTCOUNT ( fato_escola[co_escola] ), fato_escola[cd_metrica] = "acessos_escola", fato_escola[vl_d90] > 0, dim_escola[fl_em_atividade] = 1 ) + 0
+		formatString: #,0
+		displayFolder: 6. Escolas\Acesso por período
+		lineageTag: 4d358703-3c50-4026-9de2-a47976587185
+
+	/// Use com 'Dev Períodos'[no_periodo] no eixo. Sem período no contexto, devolve D-30.
+	measure 'Dev Escolas com Acesso (Período)' =
+			SWITCH ( SELECTEDVALUE ( 'Dev Períodos'[nu_ordem], 3 ),
+			    1, [Dev Escolas com Acesso D-90],
+			    2, [Dev Escolas com Acesso D-60],
+			    3, [Dev Escolas com Acesso D-30] )
+		formatString: #,0
+		displayFolder: 6. Escolas\Acesso por período
+		lineageTag: 9bca5520-291a-4cd3-ae15-0ebcbf7edc2f
+
+	measure 'Dev % Escolas com Acesso (Período)' = DIVIDE ( [Dev Escolas com Acesso (Período)], [Dev Escolas em Atividade] )
+		formatString: 0.0%
+		displayFolder: 6. Escolas\Acesso por período
+		lineageTag: 260e110f-9f1e-43bb-92b1-f26fabcfd4dc
+
+	/// 'de N' ao lado do número grande do card.
+	measure 'Dev Escolas com Acesso Complemento' = "(de " & FORMAT ( [Dev Escolas em Atividade], "#,0", "pt-BR" ) & ")"
+		displayFolder: 6. Escolas\Acesso por período
+		lineageTag: cd10990b-6490-45ed-908c-e9b362f873b6
+
+	/// Datas da janela (ex.: 27/08 a 25/09) para rótulo ou dica de ferramenta.
+	measure 'Dev Período Datas' =
+			VAR _ref = [Dev Data Referência] + 1
+			VAR _n = SELECTEDVALUE ( 'Dev Períodos'[nu_ordem], 3 )
+			VAR _fim = _ref - 30 * ( 3 - _n ) - 1
+			VAR _ini = _ref - 30 * ( 4 - _n )
+			RETURN FORMAT ( _ini, "dd/MM", "pt-BR" ) & " a " & FORMAT ( _fim, "dd/MM", "pt-BR" )
+		displayFolder: 6. Escolas\Acesso por período
+		lineageTag: b135dd0e-1876-467f-ac58-8bab4dc8d14a
+
+	/// Escolas não excluídas com ≥1 inclusão/edição no GPE (matrícula, estudante, vínculo, turma) desde o início do histórico (22/12/2025).
+	measure 'Dev Escolas com Cadastro Atualizado' = CALCULATE ( DISTINCTCOUNT ( fato_escola[co_escola] ), fato_escola[cd_metrica] = "cadastro_atualizado", dim_escola[fl_escola_excluida] = 0 ) + 0
+		formatString: #,0
+		displayFolder: 6. Escolas\Cadastro atualizado
+		lineageTag: 23ecf6e0-e96e-4c3a-8fff-7704eb5ca686
+
+	measure 'Dev Escolas com Cadastro Atualizado 30d' = CALCULATE ( DISTINCTCOUNT ( fato_escola[co_escola] ), fato_escola[cd_metrica] = "cadastro_atualizado", fato_escola[vl_d30] > 0, dim_escola[fl_escola_excluida] = 0 ) + 0
+		formatString: #,0
+		displayFolder: 6. Escolas\Cadastro atualizado
+		lineageTag: b728823f-0f2c-424d-87ae-077a836ac43b
+
+	measure 'Dev Escolas com Cadastro Atualizado 90d' =
+			CALCULATE (
+			    DISTINCTCOUNT ( fato_escola[co_escola] ),
+			    fato_escola[cd_metrica] = "cadastro_atualizado",
+			    FILTER ( fato_escola, fato_escola[vl_d30] + fato_escola[vl_d60] + fato_escola[vl_d90] > 0 ),
+			    dim_escola[fl_escola_excluida] = 0 ) + 0
+		formatString: #,0
+		displayFolder: 6. Escolas\Cadastro atualizado
+		lineageTag: 7c2ec0d1-38ad-4ad3-94b3-9e6a9c2188ff
+
+	/// Registros de frequência nos últimos 30 dias.
+	measure 'Dev Frequências 30d (Escola)' = CALCULATE ( SUM ( fato_escola[vl_d30] ), fato_escola[cd_metrica] = "frequencias_enviadas" )
+		formatString: #,0
+		displayFolder: 6. Escolas\Heavy users
+		lineageTag: 6ec64abd-f44e-4323-883f-931f9de29af8
+
+	/// Blocos de 7 dias com ≥1 registro de frequência nos últimos 28 dias (0 a 4). Use por escola.
+	measure 'Dev Semanas com Frequência (Escola)' = CALCULATE ( MAX ( fato_escola[nu_semanas_d28] ), fato_escola[cd_metrica] = "frequencias_enviadas" ) + 0
+		formatString: 0
+		displayFolder: 6. Escolas\Heavy users
+		lineageTag: 2a8d5887-fb58-428e-90e9-c98d7d347a6a
+
+	/// Por escola: registros de frequência nos últimos 30 dias, só se a escola enviou em todas as 4 semanas. Tabela: linhas dim_escola[no_escola], filtro Top N 10 por esta medida.
+	measure 'Dev Heavy User Registros' = IF ( [Dev Semanas com Frequência (Escola)] = 4, [Dev Frequências 30d (Escola)] )
+		formatString: #,0
+		displayFolder: 6. Escolas\Heavy users
+		lineageTag: c926e161-5cdb-40df-92f7-45611a990dce
+
+	/// Quantas escolas da rede são heavy users (para título ou estado vazio).
+	measure 'Dev Heavy Users Qtde' = COUNTROWS ( FILTER ( VALUES ( dim_escola[co_escola] ), [Dev Semanas com Frequência (Escola)] = 4 ) ) + 0
+		formatString: #,0
+		displayFolder: 6. Escolas\Heavy users
+		lineageTag: 1fb3becd-d7d9-4c97-869f-f4023ab2b4bd
+
+	measure 'Dev Acessos 30d (Escola)' = CALCULATE ( SUM ( fato_escola[vl_d30] ), fato_escola[cd_metrica] = "acessos_escola" ) + 0
+		formatString: #,0
+		displayFolder: 6. Escolas\Pedem atenção
+		lineageTag: d9653303-7020-4980-9348-ddff289c0234
+
+	measure 'Dev Último Acesso (Escola)' = CALCULATE ( MAX ( fato_escola[dt_ultima_ocorrencia] ), fato_escola[cd_metrica] = "acessos_escola" )
+		formatString: dd/MM/yyyy
+		displayFolder: 6. Escolas\Pedem atenção
+		lineageTag: ce372a19-1353-44af-b798-616b0d30dc5e
+
+	measure 'Dev Último Acesso (Escola) Texto' =
+			VAR _u = [Dev Último Acesso (Escola)]
+			RETURN IF ( ISBLANK ( _u ), "Nunca acessou", FORMAT ( _u, "dd/MM/yyyy", "pt-BR" ) )
+		displayFolder: 6. Escolas\Pedem atenção
+		lineageTag: fe0ff396-a867-4fb3-b779-8a3babdbdba8
+
+	/// Por escola: só para escola em atividade sem login nos últimos 30 dias. Dias desde o último login (99999 = nunca acessou). Tabela: linhas dim_escola[no_escola], filtro Top N 10 por esta medida (decrescente).
+	measure 'Dev Atenção Dias sem Acesso' =
+			IF (
+			    HASONEVALUE ( dim_escola[co_escola] )
+			        && SELECTEDVALUE ( dim_escola[fl_em_atividade] ) = 1
+			        && [Dev Acessos 30d (Escola)] = 0,
+			    VAR _u = [Dev Último Acesso (Escola)]
+			    RETURN IF ( ISBLANK ( _u ), 99999, INT ( [Dev Data Referência] - _u ) ) )
+		formatString: #,0
+		displayFolder: 6. Escolas\Pedem atenção
+		lineageTag: a0d5c755-c253-4794-b1f2-a428a6b831b1
+
+	measure 'Dev Escolas que Pedem Atenção Qtde' =
+			COUNTROWS (
+			    FILTER (
+			        CALCULATETABLE ( VALUES ( dim_escola[co_escola] ), dim_escola[fl_em_atividade] = 1 ),
+			        [Dev Acessos 30d (Escola)] = 0 ) ) + 0
+		formatString: #,0
+		displayFolder: 6. Escolas\Pedem atenção
+		lineageTag: da8bf07c-9276-4acc-8ed4-a30770df52ec
+
+	/// 0 = todos os anos (nenhum ou mais de um ano marcado na segmentação).
+	measure 'Dev Ano Letivo Selecionado' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN _ano
+		formatString: 0
+		displayFolder: 0. Ano letivo
+		lineageTag: 4d9a19a2-6264-4be5-84ed-165927394f89
+
+	measure 'Dev Ano Letivo Texto' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN IF ( _ano = 0, "Todos os anos letivos", "Ano letivo " & _ano )
+		displayFolder: 0. Ano letivo
+		lineageTag: f02d59d5-90d2-40be-8e1d-cff4c008c8c7
+
+	/// Coluna TOTAL da tabela da seção 2. Use com 'Dev Linhas Base'[no_linha] nas linhas.
+	measure 'Dev Base Total' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			VAR _l = SELECTEDVALUE ( 'Dev Linhas Base'[nu_ordem] )
+			VAR _cd = SELECTEDVALUE ( 'Dev Linhas Base'[cd_metrica] )
+			VAR _a = IF ( SELECTEDVALUE ( 'Dev Linhas Base'[fl_ano] ) = 1, _ano, 0 )
+			VAR _t =
+			    CALCULATETABLE (
+			        fato_rede_ano,
+			        REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ),
+			        fato_rede_ano[nu_ano_letivo] = _a, fato_rede_ano[cd_grupo] = "-",
+			        fato_rede_ano[cd_metrica] IN { _cd, "matriculas_ativas", "estudantes_cadastrados_total" } )
+			VAR _mat = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "matriculas_ativas" ), fato_rede_ano[vl_acumulado] )
+			VAR _est = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "estudantes_cadastrados_total" ), fato_rede_ano[vl_acumulado] )
+			VAR _v =
+			    SWITCH ( _l,
+			        2, [Dev Escolas com Cadastro Atualizado],
+			        9, DIVIDE ( _mat, _est ),
+			        SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = _cd ), fato_rede_ano[vl_acumulado] ) )
+			RETURN
+			    IF ( _l = 9,
+			        IF ( ISBLANK ( _v ), "—", FORMAT ( _v, "#,0.00", "pt-BR" ) ),
+			        IF ( ISBLANK ( _v ) || _v = 0, "—", FORMAT ( _v, "#,0", "pt-BR" ) ) )
+		displayFolder: 2. Base cadastral\Tabela
+		lineageTag: 09140bec-1172-454b-93b2-5b076134864a
+
+	/// Novos registros nos últimos 30 dias (linha 2: escolas com inclusão/edição na janela; linha 9: variação da razão).
+	measure 'Dev Base 30 dias' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			VAR _l = SELECTEDVALUE ( 'Dev Linhas Base'[nu_ordem] )
+			VAR _cd = SELECTEDVALUE ( 'Dev Linhas Base'[cd_metrica] )
+			VAR _a = IF ( SELECTEDVALUE ( 'Dev Linhas Base'[fl_ano] ) = 1, _ano, 0 )
+			VAR _t =
+			    CALCULATETABLE (
+			        fato_rede_ano,
+			        REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ),
+			        fato_rede_ano[nu_ano_letivo] = _a, fato_rede_ano[cd_grupo] = "-",
+			        fato_rede_ano[cd_metrica] IN { _cd, "matriculas_ativas", "estudantes_cadastrados_total" } )
+			VAR _mat = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "matriculas_ativas" ), fato_rede_ano[vl_acumulado] )
+			VAR _est = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "estudantes_cadastrados_total" ), fato_rede_ano[vl_acumulado] )
+			VAR _novo_mat = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "matriculas_ativas" ), fato_rede_ano[vl_d30] )
+			VAR _novo_est = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "estudantes_cadastrados_total" ), fato_rede_ano[vl_d30] )
+			VAR _v =
+			    SWITCH ( _l,
+			        2, [Dev Escolas com Cadastro Atualizado 30d],
+			        9, DIVIDE ( _mat, _est ) - DIVIDE ( _mat - _novo_mat, _est - _novo_est ),
+			        SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = _cd ), fato_rede_ano[vl_d30] ) )
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISBLANK ( _v ) || ROUND ( _v, 2 ) = 0, "—",
+			        _l = 9, IF ( _v > 0, "▲ ", "▼ " ) & FORMAT ( ABS ( _v ), "#,0.00", "pt-BR" ),
+			        _l = 2, FORMAT ( _v, "#,0", "pt-BR" ),
+			        "▲ " & FORMAT ( _v, "#,0", "pt-BR" ) )
+		displayFolder: 2. Base cadastral\Tabela
+		lineageTag: 42c0dcfe-cfba-49cc-91dd-5fd55a5ffacd
+
+	/// Novos registros nos últimos 90 dias (linha 2: escolas com inclusão/edição na janela; linha 9: variação da razão).
+	measure 'Dev Base 90 dias' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			VAR _l = SELECTEDVALUE ( 'Dev Linhas Base'[nu_ordem] )
+			VAR _cd = SELECTEDVALUE ( 'Dev Linhas Base'[cd_metrica] )
+			VAR _a = IF ( SELECTEDVALUE ( 'Dev Linhas Base'[fl_ano] ) = 1, _ano, 0 )
+			VAR _t =
+			    CALCULATETABLE (
+			        fato_rede_ano,
+			        REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ),
+			        fato_rede_ano[nu_ano_letivo] = _a, fato_rede_ano[cd_grupo] = "-",
+			        fato_rede_ano[cd_metrica] IN { _cd, "matriculas_ativas", "estudantes_cadastrados_total" } )
+			VAR _mat = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "matriculas_ativas" ), fato_rede_ano[vl_acumulado] )
+			VAR _est = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "estudantes_cadastrados_total" ), fato_rede_ano[vl_acumulado] )
+			VAR _novo_mat = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "matriculas_ativas" ), fato_rede_ano[vl_d30] + fato_rede_ano[vl_d60] + fato_rede_ano[vl_d90] )
+			VAR _novo_est = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "estudantes_cadastrados_total" ), fato_rede_ano[vl_d30] + fato_rede_ano[vl_d60] + fato_rede_ano[vl_d90] )
+			VAR _v =
+			    SWITCH ( _l,
+			        2, [Dev Escolas com Cadastro Atualizado 90d],
+			        9, DIVIDE ( _mat, _est ) - DIVIDE ( _mat - _novo_mat, _est - _novo_est ),
+			        SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = _cd ), fato_rede_ano[vl_d30] + fato_rede_ano[vl_d60] + fato_rede_ano[vl_d90] ) )
+			RETURN
+			    SWITCH ( TRUE (),
+			        ISBLANK ( _v ) || ROUND ( _v, 2 ) = 0, "—",
+			        _l = 9, IF ( _v > 0, "▲ ", "▼ " ) & FORMAT ( ABS ( _v ), "#,0.00", "pt-BR" ),
+			        _l = 2, FORMAT ( _v, "#,0", "pt-BR" ),
+			        "▲ " & FORMAT ( _v, "#,0", "pt-BR" ) )
+		displayFolder: 2. Base cadastral\Tabela
+		lineageTag: 61582797-d9fc-45e2-aa17-89c98b216ad1
+
+	/// Cor da fonte das colunas de progressão (formatação condicional por valor do campo).
+	measure 'Dev Base Cor Progressão' =
+			VAR _t = [Dev Base 30 dias] & [Dev Base 90 dias]
+			RETURN IF ( CONTAINSSTRING ( _t, "▼" ), "#B8001F", "#12923F" )
+		displayFolder: 2. Base cadastral\Tabela
+		lineageTag: afcb5d51-b6bc-46f8-9663-58a26d72f0c7
+
+	/// Gráfico: eixo dim_grupo_acesso[no_rotulo] (filtro ds_nivel = Secretaria e fl_individual = 1), legenda 'Dev Períodos'[no_periodo].
+	measure 'Dev Acessos Perfil (Período)' =
+			VAR _col = SELECTEDVALUE ( 'Dev Períodos'[nu_ordem], 3 )
+			RETURN
+			    CALCULATE (
+			        SWITCH ( _col, 1, SUM ( fato_rede_ano[vl_d90] ), 2, SUM ( fato_rede_ano[vl_d60] ), 3, SUM ( fato_rede_ano[vl_d30] ) ),
+			        REMOVEFILTERS ( dim_ano_letivo ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "acessos" ) + 0
+		formatString: #,0
+		displayFolder: 3. Acessos
+		lineageTag: 27732370-0dfb-4e7c-8a1f-f1a12d16d3f8
+
+	/// Mesmo dado do Boletim Geral (estudantes migrados do SGP), filtrado para a rede.
+	measure 'Dev Estudantes Cadastrados via Integração' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "estudantes_cadastrados_sgp" ) + 0
+		formatString: #,0
+		displayFolder: 4. Integração
+		lineageTag: 9421c3cf-c9e9-4cdd-a5a3-a1280a11613d
+
+	/// Mesmo dado do Boletim Geral (profissionais migrados do SGP), filtrado para a rede.
+	measure 'Dev Profissionais Cadastrados via Integração' = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "profissionais_cadastrados_sgp" ) + 0
+		formatString: #,0
+		displayFolder: 4. Integração
+		lineageTag: 534098af-a6dd-40ed-81f0-728e42578005
+
+	measure 'Dev Cadastrados Diretores' = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_cadastrados", fato_rede_ano[cd_grupo] = "esc_diretor_vice" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes\Perfis
+		lineageTag: cf36d2e7-3543-4689-9c30-7f522ff923ff
+
+	/// Logins acumulados do grupo e profissionais distintos que fizeram esses logins.
+	measure 'Dev Acessos Diretores Texto' =
+			VAR _a = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[cd_grupo] = "esc_diretor_vice" ) + 0
+			VAR _p = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_com_acesso", fato_rede_ano[cd_grupo] = "esc_diretor_vice" ) + 0
+			RETURN FORMAT ( _a, "#,0", "pt-BR" ) & IF ( _a = 1, " ACESSO", " ACESSOS" ) & UNICHAR ( 10 ) & "DE " & FORMAT ( _p, "#,0", "pt-BR" ) & " DIRETORES"
+		displayFolder: 5. Escola e docentes\Perfis
+		lineageTag: 34d4748e-c9d2-4bfe-b68d-82b72541b68d
+
+	measure 'Dev Cadastrados Docentes' = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_cadastrados", fato_rede_ano[cd_grupo] = "esc_docente" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes\Perfis
+		lineageTag: 7fc555d5-9078-4e6a-8ca2-81b9db84dc8c
+
+	/// Logins acumulados do grupo e profissionais distintos que fizeram esses logins.
+	measure 'Dev Acessos Docentes Texto' =
+			VAR _a = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[cd_grupo] = "esc_docente" ) + 0
+			VAR _p = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_com_acesso", fato_rede_ano[cd_grupo] = "esc_docente" ) + 0
+			RETURN FORMAT ( _a, "#,0", "pt-BR" ) & IF ( _a = 1, " ACESSO", " ACESSOS" ) & UNICHAR ( 10 ) & "DE " & FORMAT ( _p, "#,0", "pt-BR" ) & " DOCENTES"
+		displayFolder: 5. Escola e docentes\Perfis
+		lineageTag: c807563e-c776-4799-a594-9a0e1b891a8d
+
+	measure 'Dev Cadastrados Sec. Escolares' = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_cadastrados", fato_rede_ano[cd_grupo] = "esc_sec_escolar" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes\Perfis
+		lineageTag: de3f5763-9bae-4d40-9fe6-f07dba1eb94a
+
+	/// Logins acumulados do grupo e profissionais distintos que fizeram esses logins.
+	measure 'Dev Acessos Sec. Escolares Texto' =
+			VAR _a = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[cd_grupo] = "esc_sec_escolar" ) + 0
+			VAR _p = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_com_acesso", fato_rede_ano[cd_grupo] = "esc_sec_escolar" ) + 0
+			RETURN FORMAT ( _a, "#,0", "pt-BR" ) & IF ( _a = 1, " ACESSO", " ACESSOS" ) & UNICHAR ( 10 ) & "DE " & FORMAT ( _p, "#,0", "pt-BR" ) & " SECRETÁRIOS"
+		displayFolder: 5. Escola e docentes\Perfis
+		lineageTag: fee7b713-8325-4771-b7b7-c81a0cec0351
+
+	measure 'Dev Cadastrados Monitores' = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_cadastrados", fato_rede_ano[cd_grupo] = "esc_monitor" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes\Perfis
+		lineageTag: dd30e912-a281-4935-a566-72181c00a891
+
+	/// Logins acumulados do grupo e profissionais distintos que fizeram esses logins.
+	measure 'Dev Acessos Monitores Texto' =
+			VAR _a = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[cd_grupo] = "esc_monitor" ) + 0
+			VAR _p = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_com_acesso", fato_rede_ano[cd_grupo] = "esc_monitor" ) + 0
+			RETURN FORMAT ( _a, "#,0", "pt-BR" ) & IF ( _a = 1, " ACESSO", " ACESSOS" ) & UNICHAR ( 10 ) & "DE " & FORMAT ( _p, "#,0", "pt-BR" ) & " MONITORES"
+		displayFolder: 5. Escola e docentes\Perfis
+		lineageTag: 27767e1a-6e4b-43de-b2de-0364fe3c62a1
+
+	measure 'Dev Cadastrados Coord. Pedagógicos' = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_cadastrados", fato_rede_ano[cd_grupo] = "esc_coord_pedagogico" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes\Perfis
+		lineageTag: 5f85373a-0839-4982-b2da-10bc5a8b7cdb
+
+	/// Logins acumulados do grupo e profissionais distintos que fizeram esses logins.
+	measure 'Dev Acessos Coord. Pedagógicos Texto' =
+			VAR _a = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[cd_grupo] = "esc_coord_pedagogico" ) + 0
+			VAR _p = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_com_acesso", fato_rede_ano[cd_grupo] = "esc_coord_pedagogico" ) + 0
+			RETURN FORMAT ( _a, "#,0", "pt-BR" ) & IF ( _a = 1, " ACESSO", " ACESSOS" ) & UNICHAR ( 10 ) & "DE " & FORMAT ( _p, "#,0", "pt-BR" ) & " COORDENADORES"
+		displayFolder: 5. Escola e docentes\Perfis
+		lineageTag: ea114527-055e-4c04-a191-e4ba37c39fc2
+
+	/// Profissionais com vínculo ativo de função docente (1, 5, 8).
+	measure 'Dev Docentes Cadastrados' = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "docentes_cadastrados", fato_rede_ano[cd_grupo] = "-" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes\Docentes
+		lineageTag: ddcebd26-e14b-41a1-9cf6-4d2fea288649
+
+	/// Docentes do universo autores de ≥1 registro de frequência nos últimos 30 dias.
+	measure 'Dev Docentes Registrando Frequência' = CALCULATE ( SUM ( fato_rede_ano[vl_d30] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "docentes_com_frequencia", fato_rede_ano[cd_grupo] = "-" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes\Docentes
+		lineageTag: ab1918ca-6f98-4491-8d82-f3dae937045e
+
+	/// Docentes do universo alocados em turma × componente com ≥1 lançamento de desempenho nos últimos 30 dias (o banco não guarda o autor do lançamento).
+	measure 'Dev Docentes Registrando Desempenho' = CALCULATE ( SUM ( fato_rede_ano[vl_d30] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "docentes_com_desempenho", fato_rede_ano[cd_grupo] = "-" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes\Docentes
+		lineageTag: ba8e758b-c980-4d55-b4c9-c10bacc36623
+
+	measure 'Dev % Docentes Frequência' = DIVIDE ( [Dev Docentes Registrando Frequência], [Dev Docentes Cadastrados] )
+		formatString: 0.0%
+		displayFolder: 5. Escola e docentes\Docentes
+		lineageTag: 2ad06579-e0fc-4a0c-b328-a4351df4b94b
+
+	measure 'Dev % Docentes Desempenho' = DIVIDE ( [Dev Docentes Registrando Desempenho], [Dev Docentes Cadastrados] )
+		formatString: 0.0%
+		displayFolder: 5. Escola e docentes\Docentes
+		lineageTag: e1b172de-d3a9-4bc4-8ed7-9ffe813ab413
+
+	measure 'Dev % Docentes Frequência Complemento' = 1 - COALESCE ( [Dev % Docentes Frequência], 0 )
+		formatString: 0.0%
+		displayFolder: 5. Escola e docentes\Docentes
+		lineageTag: b2457098-59de-4efb-8f6d-aa5fcf8c258e
+
+	measure 'Dev % Docentes Desempenho Complemento' = 1 - COALESCE ( [Dev % Docentes Desempenho], 0 )
+		formatString: 0.0%
+		displayFolder: 5. Escola e docentes\Docentes
+		lineageTag: d241b4c7-e6e0-45d6-8fdb-0d40d1fc0665
+
+	measure 'Dev % Docentes Frequência Texto' = FORMAT ( COALESCE ( [Dev % Docentes Frequência], 0 ), "0.0%", "pt-BR" ) & " dos docentes"
+		displayFolder: 5. Escola e docentes\Docentes
+		lineageTag: a1715471-7353-4cb8-bce5-be927c838870
+
+	measure 'Dev % Docentes Desempenho Texto' = FORMAT ( COALESCE ( [Dev % Docentes Desempenho], 0 ), "0.0%", "pt-BR" ) & " dos docentes"
+		displayFolder: 5. Escola e docentes\Docentes
+		lineageTag: 34a22b36-fdb1-473f-bee6-f515d460ffe4
+
+	/// Turmas com st_docente_polivalente = false (frequência por componente).
+	measure 'Dev Frequências Monovalentes' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "frequencias_monovalentes", fato_rede_ano[cd_grupo] = "-" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes\Frequências
+		lineageTag: 23e54385-6a2c-460c-baa8-6ef120d68fe9
+
+	/// Turmas polivalentes e de Ed. Infantil (frequência por dia).
+	measure 'Dev Frequências Polivalentes' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "frequencias_polivalentes", fato_rede_ano[cd_grupo] = "-" ) + 0
+		formatString: #,0
+		displayFolder: 5. Escola e docentes\Frequências
+		lineageTag: b4509b61-6dfa-41e9-9e9b-3de9997171ff
+
+	measure 'Dev % Frequências Monovalentes' = DIVIDE ( [Dev Frequências Monovalentes], [Dev Frequências Informadas] )
+		formatString: 0.0%
+		displayFolder: 5. Escola e docentes\Frequências
+		lineageTag: a64a688b-1c8c-4f97-91b9-78f0fa4ed9f7
+
+	measure 'Dev % Frequências Polivalentes' = DIVIDE ( [Dev Frequências Polivalentes], [Dev Frequências Informadas] )
+		formatString: 0.0%
+		displayFolder: 5. Escola e docentes\Frequências
+		lineageTag: 71ef85c8-fb0e-4c1d-a321-f136e4921722
+
+	/// Média, entre as matrículas com frequência, de dias distintos com registro.
+	measure 'Dev Dias com Frequência por Matrícula' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN DIVIDE ( CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "soma_dias_frequencia_matricula", fato_rede_ano[cd_grupo] = "-" ), CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "matriculas_com_frequencia_enviada", fato_rede_ano[cd_grupo] = "-" ) )
+		formatString: #,0
+		displayFolder: 5. Escola e docentes\Frequências
+		lineageTag: 92f6ca6c-981a-4221-84f7-6c0c70646fc1
+
+	/// Frequências monovalentes ÷ matrículas com ≥1 frequência por componente.
+	measure 'Dev Frequências de Componentes por Matrícula' =
+			VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+			RETURN DIVIDE ( CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "frequencias_monovalentes", fato_rede_ano[cd_grupo] = "-" ), CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "matriculas_com_frequencia_mono", fato_rede_ano[cd_grupo] = "-" ) )
+		formatString: #,0
+		displayFolder: 5. Escola e docentes\Frequências
+		lineageTag: 8bbb3ed8-67d5-498a-80a7-637dafec2f47
+
+	measure 'Dev Cabeçalho Página 2' = "Devolutiva da rede · Uso das funcionalidades · referência " & FORMAT ( [Dev Data Referência], "dd/MM/yyyy", "pt-BR" )
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: eecf6b6d-a9b7-41a1-8c10-bda7a042f4f3
+
+	/// Pendente: não há base de população (IBGE) no modelo.
+	measure 'Dev Porte Texto' = "Porte (IBGE): " & COALESCE(SELECTEDVALUE(dim_rede[porte_ibge]), "Porte: sem fonte de população")
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: 65676e3e-884e-4539-a48c-2aaf4142fbf5
+
+	measure 'Dev Adesão Ícone' = IF ( [Dev Adesão Vigente] = 1, "✓", "✕" )
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: 5c66ef7d-b8fa-48d0-9216-099c00bfeac3
+
+	measure 'Dev Adesão Cor' = IF ( [Dev Adesão Vigente] = 1, "#12923F", "#B8001F" )
+		displayFolder: 1. Cabeçalho e situação
+		lineageTag: 3b8c1b98-1694-4b1c-a53b-bcff7e0c488e
+
+	column x
+		isHidden
+		lineageTag: 7089e9c2-47eb-42e4-acf4-ede1826e6e02
+		isNameInferred
+		sourceColumn: [x]
+
+	partition 'Medidas - Boletim Redes' = calculated
+		mode: import
+		source = ROW ( "x", 0 )
+

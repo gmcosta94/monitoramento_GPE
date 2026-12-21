@@ -1,0 +1,16 @@
+relationship 2c3cfc44-2a57-4a98-a387-04398532bcfd
+	fromColumn: fato_gpe.co_rede
+	toColumn: dim_rede.co_rede
+
+relationship 1b4199ce-bb67-4d58-8160-ee4f80f8eadb
+	fromColumn: fato_gpe.cd_metrica
+	toColumn: dim_metrica.cd_metrica
+
+relationship eb0fa897-0de6-4228-bf9e-4d6dbe0ca629
+	fromColumn: fato_login.co_rede
+	toColumn: dim_rede.co_rede
+
+relationship d8c2aab4-d6ea-4402-8de3-892df20aafeb
+	fromColumn: fato_login.cd_metrica
+	toColumn: dim_metrica.cd_metrica
+

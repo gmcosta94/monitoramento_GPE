@@ -1,0 +1,33 @@
+table data_atual
+	lineageTag: c127e5b3-a8c8-46de-bc8d-0dd5e8008351
+
+	column date
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 2e5ba650-319b-4d48-a055-b4682007604e
+		summarizeBy: none
+		sourceColumn: date
+
+		variation Variation
+			isDefault
+			relationship: 63c1df60-a654-4652-8e25-3f0037bb5d92
+			defaultHierarchy: LocalDateTable_acb748e7-6b3f-4d33-ac88-23b85b20cf61.'Hierarquia de datas'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	partition data_atual = m
+		mode: import
+		source =
+				let
+				    Fonte = Value.NativeQuery(AmazonRedshift.Database("{{REDSHIFT_HOST}}","gpe",[Implementation="2.0"]), "select current_date", null, [EnableFolding=true])
+				in
+				    Fonte
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,32 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["DirectQuery to AS - [GPE] Modelo de Dados Unificado"]
+
+annotation PBI_ProTooling = ["MCP-PBIModeling","DevMode"]
+
+ref table dim_rede
+ref table fato_gpe
+ref table q_param_extracao
+ref table dim_metrica
+ref table 'Medidas - Modelo'
+ref table fato_login
+ref table 'Medidas - Boletim Redes'
+ref table dim_escola
+ref table fato_escola
+ref table 'Dev Períodos'
+ref table dim_ano_letivo
+ref table dim_grupo_acesso
+ref table fato_rede_ano
+ref table 'Dev Linhas Base'
+
+ref cultureInfo en-US
+

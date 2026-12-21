@@ -1,0 +1,101 @@
+/// 1 linha por movimentação de matrícula feita pela planilha de movimentação (UPDATE sem usuário em tb_matricula_historico, dentro da janela de processamento da planilha tipo 3). Etapa/escola da versão gravada; tipo = situação de destino. fl_semana = últimos 7 dias. v1.0 15/12/2026.
+table fato_movimentacao
+	lineageTag: 1d3f894f-4357-4103-a9e4-4538c26813f2
+
+	column co_movimentacao
+		dataType: int64
+		isHidden
+		lineageTag: 016f989d-c246-42f7-ac0d-a3665d818af6
+		summarizeBy: none
+		sourceColumn: co_movimentacao
+
+	column co_rede
+		dataType: int64
+		lineageTag: 870690c4-1d67-4574-957d-86eb782ba6ce
+		summarizeBy: none
+		sourceColumn: co_rede
+
+	column co_escola
+		dataType: int64
+		lineageTag: 38f26049-411b-472f-9cf4-7f61516cd346
+		summarizeBy: none
+		sourceColumn: co_escola
+
+	column co_matricula
+		dataType: int64
+		lineageTag: 4828fc72-66b2-4ee3-80df-b224385bda08
+		summarizeBy: none
+		sourceColumn: co_matricula
+
+	column nu_ano_letivo
+		dataType: int64
+		lineageTag: 4b399f35-d203-4329-b92b-78d6eb0d8a37
+		summarizeBy: none
+		sourceColumn: nu_ano_letivo
+
+	column co_situacao_matricula
+		dataType: int64
+		lineageTag: 4f7eb45c-66db-4ebf-8545-7ebef3877560
+		summarizeBy: none
+		sourceColumn: co_situacao_matricula
+
+	column no_situacao_matricula
+		dataType: string
+		lineageTag: 2a56d921-a2dc-45e7-a572-73d58333b64f
+		summarizeBy: none
+		sourceColumn: no_situacao_matricula
+
+	column nu_ordem_tipo
+		dataType: int64
+		isHidden
+		lineageTag: 85b4ceaf-3e6e-4d32-869c-a05286c996c7
+		summarizeBy: none
+		sourceColumn: nu_ordem_tipo
+
+	column no_tipo_movimentacao
+		dataType: string
+		lineageTag: d4228ce6-c1d6-4970-a350-e1ee7073622d
+		summarizeBy: none
+		sourceColumn: no_tipo_movimentacao
+		sortByColumn: nu_ordem_tipo
+
+	column nu_ordem_etapa
+		dataType: int64
+		isHidden
+		lineageTag: fdc54733-62b5-4e01-a902-411b78683719
+		summarizeBy: none
+		sourceColumn: nu_ordem_etapa
+
+	column no_grupo_etapa
+		dataType: string
+		lineageTag: 58b7f3b2-1cf6-45b2-b45b-f401b418bfd6
+		summarizeBy: none
+		sourceColumn: no_grupo_etapa
+		sortByColumn: nu_ordem_etapa
+
+	column dt_movimentacao
+		dataType: dateTime
+		formatString: dd/MM/yyyy
+		lineageTag: d10f6165-36d3-4a2a-89d2-9f6183e1a060
+		summarizeBy: none
+		sourceColumn: dt_movimentacao
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column fl_semana
+		dataType: int64
+		lineageTag: 4813dd0b-d9dc-400e-b31b-ff706bfc9465
+		summarizeBy: none
+		sourceColumn: fl_semana
+
+	partition fato_movimentacao = m
+		mode: import
+		source =
+				let
+				    Fonte = Value.NativeQuery(AmazonRedshift.Database("{{REDSHIFT_HOST}}:5439","gpe",[Implementation="2.0"]), "-- ============================================================#(lf)-- GPE | MODELO UNIFICADO | fato_movimentacao  v1.0 (15/12/2026)#(lf)-- Grão: 1 linha por movimentação de matrícula feita pela planilha de movimentação (tb_planilha.co_tipo_planilha = 3).#(lf)-- Movimentação = UPDATE em tb_matricula_historico com history_user_id NULL (processamento em lote; edição na tela#(lf)--   sempre tem usuário), de estudante presente na planilha, dentro da janela de processamento#(lf)--   (envio → fim do último lote + 5 min; o commit pode atrasar ~30 s). Validado em 15/12: 3.984 = 3.984 UPDATEs sem usuário.#(lf)-- Linha aceita sem mudança (reenvio, lista sem alteração) não gera UPDATE e não entra.#(lf)-- Etapa e escola = versão gravada na movimentação; tipo = situação de destino (tb_situacao_matricula).#(lf)-- fl_semana = últimos 7 dias incluindo hoje (Brasília), igual ao fato_gpe.#(lf)-- ============================================================#(lf)WITH params AS (#(lf)    SELECT#(lf)        CONVERT_TIMEZONE('America/Sao_Paulo', 'UTC', DATEADD(day, -6, DATE_TRUNC('day', CONVERT_TIMEZONE('UTC', 'America/Sao_Paulo', GETDATE())))) AS dt_ini_utc,#(lf)        CONVERT_TIMEZONE('America/Sao_Paulo', 'UTC', DATEADD(day, 1, DATE_TRUNC('day', CONVERT_TIMEZONE('UTC', 'America/Sao_Paulo', GETDATE())))) AS dt_fim_utc#(lf)),#(lf)planilhas AS (#(lf)    -- janela de processamento de cada planilha de movimentação#(lf)    SELECT p.co_planilha, p.dt_criacao AS dt_ini_proc_utc, DATEADD(minute, 5, MAX(l.dt_atualizacao)) AS dt_fim_proc_utc#(lf)    FROM public.tb_planilha p#(lf)    INNER JOIN public.tb_planilha_lote l ON l.co_planilha = p.co_planilha AND l.fl_excluido = 'false'#(lf)    WHERE p.co_tipo_planilha = 3#(lf)      AND p.fl_excluido = 'false'#(lf)    GROUP BY 1, 2#(lf)),#(lf)planilha_estudantes AS (#(lf)    SELECT DISTINCT pl.dt_ini_proc_utc, pl.dt_fim_proc_utc, e.co_estudante#(lf)    FROM planilhas pl#(lf)    INNER JOIN public.tb_planilha_estudante e ON e.co_planilha = pl.co_planilha AND e.fl_excluido = 'false'#(lf)),#(lf)movimentacoes AS (#(lf)    -- DISTINCT: janelas de envios próximos da mesma rede se sobrepõem#(lf)    SELECT DISTINCT h.history_id, h.co_matricula, h.co_escola, h.history_date, h.co_situacao_matricula, h.co_etapa_ensino_item, h.nu_ano_letivo#(lf)    FROM public.tb_matricula_historico h#(lf)    INNER JOIN planilha_estudantes pe ON pe.co_estudante = h.co_estudante AND h.history_date BETWEEN pe.dt_ini_proc_utc AND pe.dt_fim_proc_utc#(lf)    WHERE h.tipo_operacao = 'UPDATE'#(lf)      AND h.history_user_id IS NULL#(lf))#(lf)SELECT#(lf)    m.history_id AS co_movimentacao,#(lf)    e.co_instituicao AS co_rede,#(lf)    m.co_escola,#(lf)    m.co_matricula,#(lf)    m.nu_ano_letivo,#(lf)    m.co_situacao_matricula,#(lf)    s.no_situacao_matricula,#(lf)    CASE#(lf)        WHEN m.co_situacao_matricula = 10 THEN 1#(lf)        WHEN m.co_situacao_matricula = 12 THEN 2#(lf)        WHEN m.co_situacao_matricula = 11 THEN 3#(lf)        WHEN m.co_situacao_matricula IN (2, 3, 4, 5, 13) THEN 4#(lf)        WHEN m.co_situacao_matricula IN (6, 7) THEN 5#(lf)        WHEN m.co_situacao_matricula = 1 THEN 6#(lf)        ELSE 7#(lf)    END AS nu_ordem_tipo,#(lf)    CASE#(lf)        WHEN m.co_situacao_matricula = 10 THEN 'Aprovação'#(lf)        WHEN m.co_situacao_matricula = 12 THEN 'Reprovação'#(lf)        WHEN m.co_situacao_matricula = 11 THEN 'Conclusão'#(lf)        WHEN m.co_situacao_matricula IN (2, 3, 4, 5, 13) THEN 'Transferência'#(lf)        WHEN m.co_situacao_matricula IN (6, 7) THEN 'Evasão/abandono'#(lf)        WHEN m.co_situacao_matricula = 1 THEN 'Correção (informação incorreta)'#(lf)        ELSE 'Outras'                                     -- óbito, reclassificação, trancamento, volta a ""em andamento""#(lf)    END AS no_tipo_movimentacao,#(lf)    CASE#(lf)        WHEN m.co_etapa_ensino_item IN (1, 2, 3) THEN 1#(lf)        WHEN m.co_etapa_ensino_item IN (14, 15, 16, 17, 18, 4, 5, 6, 7) THEN 2#(lf)        WHEN m.co_etapa_ensino_item IN (19, 20, 21, 41, 8, 9, 10, 11) THEN 3#(lf)        WHEN m.co_etapa_ensino_item IN (12, 13, 22, 23, 24, 56) THEN 4#(lf)        WHEN m.co_etapa_ensino_item BETWEEN 25 AND 38 THEN 5#(lf)        WHEN m.co_etapa_ensino_item IN (43, 44, 46, 47, 51, 58, 60, 61, 65, 69, 70, 72, 73, 45, 48, 62, 63, 67, 71, 74) THEN 6#(lf)        WHEN m.co_etapa_ensino_item IN (39, 40, 64, 68) THEN 7#(lf)        ELSE 8#(lf)    END AS nu_ordem_etapa,#(lf)    CASE                                                  -- CASE validado [Base §3.2]; EJA fund. + médio juntos#(lf)        WHEN m.co_etapa_ensino_item IN (1, 2, 3) THEN 'Educação Infantil'#(lf)        WHEN m.co_etapa_ensino_item IN (14, 15, 16, 17, 18, 4, 5, 6, 7) THEN 'EF Anos Iniciais'#(lf)        WHEN m.co_etapa_ensino_item IN (19, 20, 21, 41, 8, 9, 10, 11) THEN 'EF Anos Finais'#(lf)        WHEN m.co_etapa_ensino_item IN (12, 13, 22, 23, 24, 56) THEN 'EF multietapa/correção de fluxo'#(lf)        WHEN m.co_etapa_ensino_item BETWEEN 25 AND 38 THEN 'Ensino Médio'#(lf)        WHEN m.co_etapa_ensino_item IN (43, 44, 46, 47, 51, 58, 60, 61, 65, 69, 70, 72, 73, 45, 48, 62, 63, 67, 71, 74) THEN 'EJA'#(lf)        WHEN m.co_etapa_ensino_item IN (39, 40, 64, 68) THEN 'Educação Profissional'#(lf)        ELSE 'Outras etapas'#(lf)    END AS no_grupo_etapa,#(lf)    CONVERT_TIMEZONE('UTC', 'America/Sao_Paulo', m.history_date)::date AS dt_movimentacao,#(lf)    CASE WHEN m.history_date >= p.dt_ini_utc AND m.history_date < p.dt_fim_utc THEN 1 ELSE 0 END AS fl_semana#(lf)FROM movimentacoes m#(lf)INNER JOIN public.tb_escola e ON e.co_escola = m.co_escola AND e.fl_excluido = 'false'#(lf)LEFT JOIN public.tb_situacao_matricula s ON s.co_situacao_matricula = m.co_situacao_matricula#(lf)CROSS JOIN params p", null, [EnableFolding=true]),
+				    Tipos = Table.TransformColumnTypes(Fonte, {{"co_movimentacao", Int64.Type}, {"co_rede", Int64.Type}, {"co_escola", Int64.Type}, {"co_matricula", Int64.Type}, {"nu_ano_letivo", Int64.Type}, {"co_situacao_matricula", Int64.Type}, {"no_situacao_matricula", type text}, {"nu_ordem_tipo", Int64.Type}, {"no_tipo_movimentacao", type text}, {"nu_ordem_etapa", Int64.Type}, {"no_grupo_etapa", type text}, {"dt_movimentacao", type date}, {"fl_semana", Int64.Type}})
+				in
+				    Tipos
+

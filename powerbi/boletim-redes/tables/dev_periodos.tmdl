@@ -1,0 +1,20 @@
+/// Eixo do gráfico de escolas com acesso: janelas móveis de 30 dias até a data de referência (fato_escola vl_d90/vl_d60/vl_d30).
+table 'Dev Períodos'
+	lineageTag: 85c2ad3f-e571-4af3-9da7-430ecf91405d
+
+	column nu_ordem
+		isHidden
+		lineageTag: 0ef32f79-aa1a-4910-aeec-a28a36b0bf3c
+		isNameInferred
+		sourceColumn: [nu_ordem]
+
+	column no_periodo
+		lineageTag: aade9bc7-17f2-4304-ba2c-ea411605f43d
+		isNameInferred
+		sourceColumn: [no_periodo]
+		sortByColumn: nu_ordem
+
+	partition 'Dev Períodos' = calculated
+		mode: import
+		source = DATATABLE ( "nu_ordem", INTEGER, "no_periodo", STRING, { { 1, "D-90" }, { 2, "D-60" }, { 3, "D-30" } } )
+

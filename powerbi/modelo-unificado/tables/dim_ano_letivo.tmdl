@@ -1,0 +1,35 @@
+/// Anos letivos com ≥10.000 matrículas + linha 0 (todos os anos). Segmentação: filtrar nu_ano_letivo > 0. v0.1 30/11/2026.
+table dim_ano_letivo
+	lineageTag: fd6a63f6-4e4f-4bab-bef7-cf891b5a3a6e
+
+	column nu_ano_letivo
+		dataType: int64
+		formatString: 0
+		lineageTag: 32f43989-dd8c-4682-9a83-830dd9e3d48d
+		summarizeBy: none
+		sourceColumn: nu_ano_letivo
+
+	column no_ano_letivo
+		dataType: string
+		lineageTag: f2780a81-4a6f-42d2-a607-ee5c55dd54e6
+		summarizeBy: none
+		sourceColumn: no_ano_letivo
+		sortByColumn: nu_ano_letivo
+
+	column nu_matriculas
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 38121522-a069-44ad-87a4-002abc6d9cbb
+		summarizeBy: none
+		sourceColumn: nu_matriculas
+
+	partition dim_ano_letivo = m
+		mode: import
+		source =
+				let
+				    Fonte = Value.NativeQuery(AmazonRedshift.Database("{{REDSHIFT_HOST}}:5439","gpe",[Implementation="2.0"]), "-- ============================================================#(lf)-- GPE | MODELO UNIFICADO | dim_ano_letivo  v0.1 (30/11/2026)#(lf)-- Anos letivos com ≥ 10.000 matrículas ativas (mesma regra de anos_validos no q_fato_rede_ano) + linha 0 = todos os anos.#(lf)-- A linha 0 não vai para a segmentação (filtrar nu_ano_letivo > 0 no visual); as medidas usam 0 quando não há 1 ano selecionado.#(lf)-- ============================================================#(lf)SELECT 0 AS nu_ano_letivo, 'Todos os anos' AS no_ano_letivo, 0 AS nu_matriculas#(lf)UNION ALL#(lf)SELECT nu_ano_letivo, CAST(nu_ano_letivo AS VARCHAR(4)), COUNT(*)#(lf)FROM public.tb_matricula#(lf)WHERE fl_excluido = 'false'#(lf)  AND nu_ano_letivo > 0#(lf)GROUP BY 1, 2#(lf)HAVING COUNT(*) >= 10000", null, [EnableFolding=true]),
+				    Tipos = Table.TransformColumnTypes(Fonte, {{"nu_ano_letivo", Int64.Type}, {"no_ano_letivo", type text}, {"nu_matriculas", Int64.Type}})
+				in
+				    Tipos
+

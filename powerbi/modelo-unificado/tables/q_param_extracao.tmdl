@@ -1,0 +1,46 @@
+table q_param_extracao
+	lineageTag: 747e3489-fe20-4787-b454-43e52ee2f647
+
+	column dt_semana_ini
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 0431d110-74d9-4073-8677-c26838c27553
+		summarizeBy: none
+		sourceColumn: dt_semana_ini
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column dt_semana_fim
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 8b8affb3-1563-4987-9105-824b6c18330a
+		summarizeBy: none
+		sourceColumn: dt_semana_fim
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column dt_extracao
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: d353b2f7-afd9-477f-b866-d85b3595efbc
+		summarizeBy: none
+		sourceColumn: dt_extracao
+
+		annotation SummarizationSetBy = Automatic
+
+	partition q_param_extracao = m
+		mode: import
+		source =
+				let
+				    Source = Value.NativeQuery(AmazonRedshift.Database("{{REDSHIFT_HOST}}:5439","gpe",[Implementation="2.0"]), "-- ============================================================#(lf)-- GPE | MODELO UNIFICADO | param_extracao  v0.3#(lf)-- 1 linha: janela da semana de referência (Brasília) e momento da extração.#(lf)-- v0.3: janela = últimos 7 dias, incluindo hoje (ex.: terça 27/10 → 21/10 a 27/10).#(lf)-- Só para rótulos (“Semana de … a …”, “Atualizado em …”). Sem relacionamento.#(lf)-- A janela usa a MESMA expressão do params de q_fato_gpe.sql: manter as duas iguais.#(lf)-- ============================================================#(lf)SELECT#(lf)    DATEADD(day, -6, DATE_TRUNC('day', CONVERT_TIMEZONE('UTC', 'America/Sao_Paulo', GETDATE())))::date AS dt_semana_ini,      -- hoje − 6 dias#(lf)    DATE_TRUNC('day', CONVERT_TIMEZONE('UTC', 'America/Sao_Paulo', GETDATE()))::date AS dt_semana_fim,      -- hoje (último dia incluído)#(lf)    CONVERT_TIMEZONE('UTC', 'America/Sao_Paulo', GETDATE())                                                 AS dt_extracao", null, [EnableFolding=true])
+				in
+				    Source
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

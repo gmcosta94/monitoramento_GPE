@@ -1,0 +1,31 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		fastCombine
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["DevMode","MCP-PBIModeling"]
+
+annotation PBI_QueryOrder = ["dim_rede","fato_gpe","q_param_extracao","dim_metrica","Medidas - Modelo","fato_login","dim_escola","fato_escola","dim_ano_letivo","dim_grupo_acesso","fato_rede_ano","fato_movimentacao"]
+
+ref table dim_rede
+ref table fato_gpe
+ref table q_param_extracao
+ref table dim_metrica
+ref table 'Medidas - Modelo'
+ref table fato_login
+ref table dim_escola
+ref table fato_escola
+ref table dim_ano_letivo
+ref table dim_grupo_acesso
+ref table fato_rede_ano
+ref table fato_movimentacao
+
+ref cultureInfo en-US
+

@@ -1,0 +1,122 @@
+cd_metrica;tabela;o_que_conta;fonte;data_semana;usada_em;observacao
+acessos;fato_gpe;Logins registrados no log (desde 22/12/2025). Por rede: 1 por login em cada rede com vínculo vigente. No total: 1 por login (via fato_login);tb_historico_login_usuario + vínculo versionado;last_login;B G R;
+acessos_antigos_gpe;fato_gpe;Dias distintos, antes do log, com ação feita no GPE (calendário, matriz, evento, escola ou profissional nativo). Fora dos relatórios hoje;várias, antes de 22/12/2025;—;;
+acessos_antigos_total;fato_gpe;Idem, incluindo registros vindos da migração do SGP. Fora dos relatórios hoje;várias, antes de 22/12/2025;—;;
+acessos_escola;fato_gpe;Logins de quem tinha função escolar 1, 5, 7, 8, 10, 11, 12 ou 16 no momento do login;tb_historico_login_usuario + vínculo versionado;last_login;B G;
+acessos_diretor_vice;fato_gpe;Logins com função 10 (diretor) ou 16 (vice);tb_historico_login_usuario + vínculo versionado;last_login;B G;
+acessos_coord_pedagogico;fato_gpe;Logins com função 11;tb_historico_login_usuario + vínculo versionado;last_login;G;
+acessos_docente;fato_gpe;Logins com função 1, 5 ou 8;tb_historico_login_usuario + vínculo versionado;last_login;B G;
+acessos_sec_escolar;fato_gpe;Logins com função 12;tb_historico_login_usuario + vínculo versionado;last_login;B G;
+acessos_monitor;fato_gpe;Logins com função 7;tb_historico_login_usuario + vínculo versionado;last_login;G;
+acessos_secretaria;fato_gpe;Logins com perfil de secretaria 6 a 11 (o Boletim Redes usa 6 a 13: ver pendências);tb_historico_login_usuario + vínculo versionado;last_login;G;
+acessos_sec_adjunto_assistente;fato_gpe;Logins com perfil 6 ou 7;tb_historico_login_usuario + vínculo versionado;last_login;G;
+acessos_coord_geral_assist_coord;fato_gpe;Logins com perfil 8 ou 9;tb_historico_login_usuario + vínculo versionado;last_login;G;
+acessos_coord_gestao_pessoas_assist;fato_gpe;Logins com perfil 10 ou 11;tb_historico_login_usuario + vínculo versionado;last_login;G;
+calendarios_publicados;fato_gpe;Calendários com situação `publicado`;tb_calendario;dt_publicacao;B G;
+eventos_editados;fato_gpe;Eventos de calendários publicados, editados após a criação (diferença > 1 s);tb_calendario_evento;dt_atualizacao;G;
+areas_conhecimento;fato_gpe;Áreas do conhecimento da rede;tb_area_conhecimento;dt_criacao;B G;
+componentes_curriculares;fato_gpe;Componentes curriculares da rede;tb_componente_curricular;dt_criacao;B G;
+atividades_complementares;fato_gpe;Atividades complementares da rede;tb_atividade_complementar;dt_criacao;G;
+matrizes_publicadas;fato_gpe;Matrizes com situação `publicada`;tb_matriz_curricular;dt_criacao;B G;
+matrizes_nao_publicadas;fato_gpe;Matrizes em qualquer outra situação. Somada às publicadas no Grid Secretarias;tb_matriz_curricular;dt_criacao;G;
+profissionais_cadastrados_gpe;fato_gpe;Profissionais com INSERT de origem GPE e nenhum INSERT de origem SGP;tb_profissional_historico + vínculo;history_date do INSERT;B G;
+profissionais_cadastrados_sgp;fato_gpe;Profissionais com INSERT de origem diferente de GPE (SGP, carga inicial, SIM);tb_profissional_historico + vínculo;history_date do INSERT;B R;
+profissionais_cadastrados_total;fato_gpe;Profissionais com qualquer INSERT. Conta em toda rede em que tem ou teve vínculo;tb_profissional_historico + vínculo;history_date do INSERT;B G R;
+profissionais_editados;fato_gpe;Profissionais distintos com ao menos um UPDATE;tb_profissional_historico + vínculo;history_date do UPDATE;G;
+edicoes_profissionais;fato_gpe;Volume de UPDATEs (linhas do histórico);tb_profissional_historico + vínculo;history_date do UPDATE;;
+estudantes_cadastrados_gpe;fato_gpe;Estudantes com matrícula criada no GPE e nenhuma matrícula migrada do SGP naquela rede;tb_matricula + tb_matricula_historico;history_date do INSERT;B G;
+estudantes_cadastrados_sgp;fato_gpe;Estudantes com ao menos uma matrícula migrada do SGP na rede;tb_matricula + tb_matricula_historico;history_date do INSERT;B R;
+estudantes_cadastrados_total;fato_gpe;Estudantes com qualquer INSERT de matrícula. GPE + SGP = total;tb_matricula + tb_matricula_historico;history_date do INSERT;B G;
+estudantes_editados;fato_gpe;Estudantes distintos com ao menos uma matrícula editada;tb_matricula + tb_matricula_historico;history_date do UPDATE;G;
+matriculas_ativas;fato_gpe;Matrículas não excluídas, todos os anos letivos. Inclui as poucas sem histórico (90 em 05/11/2026);tb_matricula + tb_matricula_historico;history_date do INSERT;;
+matriculas_cadastradas_gpe;fato_gpe;Matrículas não excluídas com INSERT de origem GPE;tb_matricula + tb_matricula_historico;history_date do INSERT;B G;
+matriculas_cadastradas_total;fato_gpe;Matrículas não excluídas com qualquer INSERT;tb_matricula + tb_matricula_historico;history_date do INSERT;B G;
+matriculas_cadastradas_sgp;fato_gpe;Matrículas não excluídas com INSERT de origem diferente de GPE. GPE + SGP = total;tb_matricula + tb_matricula_historico;history_date do INSERT;B;
+matriculas_editadas;fato_gpe;Matrículas distintas com ao menos um UPDATE;tb_matricula + tb_matricula_historico;history_date do UPDATE;G;
+escolas_cadastradas_gpe;fato_gpe;Escolas não excluídas criadas no GPE (`co_escola_sgp` nulo);tb_escola;dt_criacao;G;
+escolas_editadas;fato_gpe;Escolas em atividade editadas após a criação (diferença > 1 s);tb_escola;dt_atualizacao;G;
+escolas_cadastradas_total;fato_gpe;Escolas não excluídas, GPE + migradas, em qualquer situação;tb_escola;dt_criacao;R;
+matriculas_educacao_infantil;fato_gpe;Matrículas ativas: itens 1, 2, 3;tb_matricula.co_etapa_ensino_item;history_date do INSERT;G;
+matriculas_ensino_fundamental;fato_gpe;Matrículas ativas: itens 4 a 24, 41 e 56 (iniciais + finais + outros);tb_matricula.co_etapa_ensino_item;history_date do INSERT;;
+matriculas_ef_anos_iniciais;fato_gpe;Matrículas ativas: itens 4 a 7 e 14 a 18;tb_matricula.co_etapa_ensino_item;history_date do INSERT;G;
+matriculas_ef_anos_finais;fato_gpe;Matrículas ativas: itens 8 a 11, 19 a 21 e 41;tb_matricula.co_etapa_ensino_item;history_date do INSERT;G;
+matriculas_ef_outros;fato_gpe;Matrículas ativas: itens 12, 13, 22, 23, 24 e 56 (multi, correção de fluxo, multietapa);tb_matricula.co_etapa_ensino_item;history_date do INSERT;;
+matriculas_ensino_medio;fato_gpe;Matrículas ativas: itens 25 a 38;tb_matricula.co_etapa_ensino_item;history_date do INSERT;G;
+matriculas_eja;fato_gpe;Matrículas ativas: itens 43 a 48, 51, 58, 60 a 63, 65, 67, 69 a 74;tb_matricula.co_etapa_ensino_item;history_date do INSERT;;
+matriculas_educacao_profissional;fato_gpe;Matrículas ativas: itens 39, 40, 64 e 68;tb_matricula.co_etapa_ensino_item;history_date do INSERT;;
+matriculas_aee_atividade_complementar;fato_gpe;Matrículas ativas: item 0;tb_matricula.co_etapa_ensino_item;history_date do INSERT;;
+matriculas_etapa_nao_mapeada;fato_gpe;"Matrículas ativas: qualquer outro item. Deve ser 0; se aparecer, há item novo no catálogo";tb_matricula.co_etapa_ensino_item;history_date do INSERT;;
+estudantes_educacao_infantil;fato_gpe;Estudantes distintos: itens 1, 2, 3. Quem está em duas etapas conta nas duas;tb_matricula.co_etapa_ensino_item;history_date do INSERT;;
+estudantes_ensino_fundamental;fato_gpe;Estudantes distintos: itens 4 a 24, 41 e 56 (iniciais + finais + outros);tb_matricula.co_etapa_ensino_item;history_date do INSERT;;
+estudantes_ef_anos_iniciais;fato_gpe;Estudantes distintos: itens 4 a 7 e 14 a 18;tb_matricula.co_etapa_ensino_item;history_date do INSERT;;
+estudantes_ef_anos_finais;fato_gpe;Estudantes distintos: itens 8 a 11, 19 a 21 e 41;tb_matricula.co_etapa_ensino_item;history_date do INSERT;;
+estudantes_ef_outros;fato_gpe;Estudantes distintos: itens 12, 13, 22, 23, 24 e 56 (multi, correção de fluxo, multietapa);tb_matricula.co_etapa_ensino_item;history_date do INSERT;;
+estudantes_ensino_medio;fato_gpe;Estudantes distintos: itens 25 a 38;tb_matricula.co_etapa_ensino_item;history_date do INSERT;;
+estudantes_eja;fato_gpe;Estudantes distintos: itens 43 a 48, 51, 58, 60 a 63, 65, 67, 69 a 74;tb_matricula.co_etapa_ensino_item;history_date do INSERT;;
+estudantes_educacao_profissional;fato_gpe;Estudantes distintos: itens 39, 40, 64 e 68;tb_matricula.co_etapa_ensino_item;history_date do INSERT;;
+estudantes_aee_atividade_complementar;fato_gpe;Estudantes distintos: item 0;tb_matricula.co_etapa_ensino_item;history_date do INSERT;;
+estudantes_etapa_nao_mapeada;fato_gpe;"Estudantes distintos: qualquer outro item. Deve ser 0; se aparecer, há item novo no catálogo";tb_matricula.co_etapa_ensino_item;history_date do INSERT;;
+turmas_cadastradas;fato_gpe;Turmas não excluídas;tb_turma;dt_criacao;G;
+turmas_com_enturmados;fato_gpe;Turmas com ao menos um estudante. Denominador da média de estudantes por turma;tb_turma_matricula;dt_criacao;G;
+estudantes_enturmados;fato_gpe;Estudantes distintos em turma ativa, com matrícula ativa;tb_turma_matricula;dt_criacao;B G;
+docentes_alocados;fato_gpe;Pessoas distintas alocadas em turma × componente;tb_turma_componente_professor + vínculo;dt_criacao;B G R;
+vinculos_docentes_alocados;fato_gpe;A mesma alocação contada por vínculo (definição dos painéis antigos);tb_turma_componente_professor;dt_criacao;;
+quadros_horarios_criados;fato_gpe;Quadros de horário não excluídos;tb_quadro_horario;dt_criacao;G R;
+quadros_horarios_definidos;fato_gpe;Quadros com `st_quadro_horario = 2`;tb_quadro_horario;dt_atualizacao;G;
+turmas_com_quadro_horario;fato_gpe;Turmas com ao menos um quadro. Denominador de quadros por turma;tb_quadro_horario;dt_criacao;G;
+frequencias_enviadas;fato_gpe;Registros de frequência de matrículas ativas;tb_frequencia_estudante_aula;dt_criacao;;
+estudantes_com_frequencia_enviada;fato_gpe;Estudantes distintos com ao menos um registro;tb_frequencia_estudante_aula;dt_criacao;B G;
+matriculas_com_frequencia_enviada;fato_gpe;Matrículas distintas com ao menos um registro (definição dos painéis antigos);tb_frequencia_estudante_aula;dt_criacao;;
+estudantes_sem_frequencia;fato_gpe;Estudantes com ao menos uma matrícula ativa sem nenhum registro;tb_frequencia_estudante_aula (anti-join);—;G;
+matriculas_sem_frequencia;fato_gpe;Matrículas ativas sem nenhum registro;tb_frequencia_estudante_aula (anti-join);—;;
+diarios_classe_configurados;fato_gpe;Configurações de diário de classe (escola × etapa);tb_diario_classe_configuracao;dt_criacao;B G R;
+diarios_desempenho_criados;fato_gpe;"Diários de desempenho (turma × componente), com ou sem nota. Rótulo ""Desempenhos Registrados"" nos Grids";tb_diario_desempenho;dt_criacao;B G;
+diarios_desempenho_em_uso;fato_gpe;Diários com ao menos uma nota, conceito ou diagnóstico lançado;tb_estudante_desempenho_item;dt_criacao;;
+diarios_desempenho_encerrados;fato_gpe;Diários com `fl_diario_encerrado = 'true'`;tb_diario_desempenho;dt_atualizacao;;
+lancamentos_desempenho;fato_gpe;Lançamentos preenchidos (estudante × período);tb_estudante_desempenho_item;dt_criacao;;
+matriculas_com_desempenho_lancado;fato_gpe;Matrículas com ao menos um lançamento preenchido;tb_estudante_desempenho_item;dt_criacao;;
+estudantes_com_desempenho_lancado;fato_gpe;Estudantes com ao menos um lançamento preenchido;tb_estudante_desempenho_item;dt_criacao;;
+turmas_componentes_vinculados;fato_gpe;Pares turma × componente;tb_turma_componente_curricular;dt_criacao;;
+turmas_ciclo_completo;fato_gpe;Turmas com ao menos um componente e todos com professor;tb_turma_componente_curricular + professor;dt_criacao do último vínculo;;
+aulas_cadastradas;fato_gpe;Aulas no diário de frequência;tb_diario_aula;dt_criacao;;
+aulas_com_frequencia_lancada;fato_gpe;Aulas lançadas e realizadas;tb_diario_aula;dt_atualizacao;;
+aulas_nao_realizadas;fato_gpe;Aulas marcadas como não realizadas;tb_diario_aula;dt_atualizacao;;
+diarios_frequencia_encerrados;fato_gpe;Pares turma × componente com diário encerrado;tb_turma_componente_curricular;dt_diario_encerrado;;
+escolas_ativas;fato_gpe;Escolas não excluídas com situação 1;tb_escola;—;;
+escolas_com_turma;fato_gpe;Escolas com ao menos uma turma ativa;tb_turma;—;;
+escolas_com_diario_configurado;fato_gpe;Escolas com ao menos uma configuração de diário;tb_diario_classe_configuracao;dt_criacao;;
+escolas_com_frequencia_lancada;fato_gpe;Escolas com ao menos uma aula lançada;tb_diario_aula;dt_atualizacao;;
+escolas_com_desempenho_lancado;fato_gpe;Escolas com ao menos um lançamento preenchido;tb_estudante_desempenho_item;dt_criacao;;
+integracao_envios;fato_gpe;"Envios de planilha do GPE ao SGP. ""Redes com envio"" = redes com valor > 0";sgp2.monitoramento.ft_envios_planilhas (source = 'GPE');dt_envio (já em Brasília);B R;
+integracao_registros_cadastrados;fato_gpe;Soma de `qt_cadastrados`;sgp2.monitoramento.ft_envios_planilhas (source = 'GPE');dt_envio;B R;
+integracao_registros_atualizados;fato_gpe;Soma de `qt_atualizados`;sgp2.monitoramento.ft_envios_planilhas (source = 'GPE');dt_envio;B R;
+integracao_registros_com_erro;fato_gpe;Soma de `qt_erros`;sgp2.monitoramento.ft_envios_planilhas (source = 'GPE');dt_envio;B R;
+matriculas_movimentadas_planilha;fato_gpe;Matrículas distintas alteradas pela planilha de movimentação. O Boletim usa a fato_movimentacao, não esta linha;tb_matricula_historico + tb_planilha;1ª movimentação da matrícula;;
+acessos_escola;fato_escola;Logins de quem tinha vínculo com função escolar vigente na escola;tb_historico_login_usuario + vínculo versionado;escola;;Login de quem tem vínculo vigente em 10+ escolas não é atribuído a nenhuma
+frequencias_enviadas;fato_escola;Registros de frequência, pela escola da matrícula;tb_frequencia_estudante_aula;escola;;Heavy user = 4 blocos de 7 dias com registro
+lancamentos_desempenho;fato_escola;Lançamentos preenchidos, pela escola da turma;tb_estudante_desempenho_item;escola;;Sem visual hoje
+cadastro_atualizado;fato_escola;Inclusões e edições feitas no GPE: matrícula, estudante, vínculo de profissional e turma;históricos + tb_turma;escola;;Edição de turma: só a última fica registrada
+acessos;fato_rede_ano;Logins por perfil ou função vigente no login;tb_historico_login_usuario + vínculo versionado;grupo;;Secretaria = perfis 6 a 13
+profissionais_com_acesso;fato_rede_ano;Profissionais distintos com ao menos um login no grupo;tb_historico_login_usuario + vínculo versionado;grupo;;Janelas independentes: não somar
+profissionais_cadastrados;fato_rede_ano;Profissionais com vínculo ativo hoje no grupo;tb_profissional_vinculo;grupo;;Sem janelas
+docentes_cadastrados;fato_rede_ano;Profissionais com vínculo ativo e função 1, 5 ou 8;tb_profissional_vinculo;rede;;Universo das porcentagens de docentes
+docentes_com_frequencia;fato_rede_ano;Docentes do universo autores de aula com frequência;tb_frequencia_estudante_aula + tb_diario_aula;rede;;Janelas independentes: não somar
+docentes_com_desempenho;fato_rede_ano;Docentes do universo alocados em turma × componente com lançamento;tb_estudante_desempenho_item + professor;rede;;O banco não guarda quem lançou a nota
+escolas_cadastradas_total;fato_rede_ano;Escolas não excluídas;tb_escola;rede;;
+profissionais_cadastrados_total;fato_rede_ano;Profissionais com qualquer INSERT;tb_profissional_historico + vínculo;rede;;
+matriculas_ativas;fato_rede_ano;Matrículas não excluídas;tb_matricula + tb_matricula_historico;ano letivo;;
+matriculas_educacao_infantil;fato_rede_ano;Matrículas de Educação Infantil;tb_matricula.co_etapa_ensino_item;ano letivo;;
+matriculas_ef_anos_iniciais;fato_rede_ano;Matrículas de anos iniciais;tb_matricula.co_etapa_ensino_item;ano letivo;;
+matriculas_ef_anos_finais;fato_rede_ano;Matrículas de anos finais;tb_matricula.co_etapa_ensino_item;ano letivo;;As três etapas não somam o total: faltam EJA, EF outros e demais
+estudantes_cadastrados_total;fato_rede_ano;Estudantes com INSERT de matrícula;tb_matricula + tb_matricula_historico;ano letivo;;
+frequencias_enviadas;fato_rede_ano;Registros de frequência;tb_frequencia_estudante_aula;ano letivo;;
+frequencias_monovalentes;fato_rede_ano;Registros em turmas com `st_docente_polivalente = 'false'`;tb_frequencia_estudante_aula + tb_turma;ano letivo;;Sem janelas
+frequencias_polivalentes;fato_rede_ano;Registros nas demais turmas, inclusive Educação Infantil (campo nulo);tb_frequencia_estudante_aula + tb_turma;ano letivo;;Sem janelas
+matriculas_com_frequencia_enviada;fato_rede_ano;Matrículas distintas com registro;tb_frequencia_estudante_aula;ano letivo;;Sem janelas
+matriculas_com_frequencia_mono;fato_rede_ano;Matrículas distintas com registro em turma monovalente;tb_frequencia_estudante_aula;ano letivo;;Sem janelas
+estudantes_com_frequencia_enviada;fato_rede_ano;Estudantes distintos com registro;tb_frequencia_estudante_aula;ano letivo;;Sem janelas
+soma_dias_frequencia_matricula;fato_rede_ano;Soma, por matrícula, dos dias distintos com registro;tb_frequencia_estudante_aula + tb_diario_aula;ano letivo;;Numerador da média de dias por matrícula
+estudantes_com_desempenho_lancado;fato_rede_ano;Estudantes com lançamento preenchido;tb_estudante_desempenho_item;ano letivo;;Sem janelas
+estudantes_enturmados;fato_rede_ano;Estudantes distintos enturmados;tb_turma_matricula;ano letivo;;Sem janelas
+turmas_com_enturmados;fato_rede_ano;Turmas com estudante;tb_turma_matricula;ano letivo;;Sem janelas
+calendarios_publicados;fato_rede_ano;Calendários publicados, pelo `nu_ano` do calendário;tb_calendario;ano letivo;;Sem janelas

@@ -1,0 +1,43 @@
+/// Login (id) × rede × grupo de acesso. Base do total de acessos por CPF (DISTINCTCOUNT). v0.1 27/10/2026.
+table fato_login
+	isHidden
+	lineageTag: 5bf15b7e-1fa9-42b1-91cb-cd6b8b2affee
+
+	column id_login
+		dataType: int64
+		lineageTag: b14c27b9-0eda-42f8-abd3-2e25a76f0e7a
+		summarizeBy: none
+		sourceColumn: id_login
+
+	column co_rede
+		dataType: int64
+		lineageTag: cbb0dc57-8e02-4249-9467-e4b322a558a1
+		summarizeBy: none
+		sourceColumn: co_rede
+
+	column cd_metrica
+		dataType: string
+		lineageTag: 4b6d37e9-4762-4105-956c-7c2a8574b889
+		summarizeBy: none
+		sourceColumn: cd_metrica
+
+	column fl_semana
+		dataType: int64
+		lineageTag: b9ec77e9-d6f4-4c9a-91ea-afb9ca6d00a4
+		summarizeBy: none
+		sourceColumn: fl_semana
+
+	partition fato_login = m
+		mode: import
+		source =
+				let
+				    Conexao = AmazonRedshift.Database("{{REDSHIFT_HOST}}:5439","gpe",[Implementation="2.0"]),
+				    Fonte   = Value.NativeQuery(Conexao, "-- ============================================================#(lf)-- GPE | MODELO UNIFICADO | fato_login  v0.2  (27/10/2026)#(lf)-- Grão: login (id) × rede × grupo de acesso (cd_metrica). Só logins do log (desde 22/12/2025).#(lf)-- Para contar 1 acesso por CPF no total: DISTINCTCOUNT(id_login) no Power BI (ajuste 2 da coordenação).#(lf)--   • Por rede o número é o mesmo da fato_gpe (COUNT DISTINCT por rede).#(lf)--   • No total, o login de quem tem vínculo em várias redes conta 1 vez.#(lf)--   • Por função/perfil: o grupo vem do vínculo vigente no momento do login (mesma regra da fato_gpe).#(lf)-- fl_semana = login nos últimos 7 dias, incluindo hoje (v0.2). Mesmos CTEs de vínculo e janela de q_fato_gpe.sql v1.4: manter iguais.#(lf)-- ============================================================#(lf)WITH params AS (#(lf)    SELECT#(lf)        CONVERT_TIMEZONE('America/Sao_Paulo', 'UTC', DATEADD(day, -6, DATE_TRUNC('day', CONVERT_TIMEZONE('UTC', 'America/Sao_Paulo', GETDATE()))))                   AS dt_ini_utc,#(lf)        CONVERT_TIMEZONE('America/Sao_Paulo', 'UTC', DATEADD(day, 1, DATE_TRUNC('day', CONVERT_TIMEZONE('UTC', 'America/Sao_Paulo', GETDATE())))) AS dt_fim_utc,#(lf)        '2025-12-22 03:00'::timestamp                                                                                                                AS dt_corte_log_utc   -- 22/12/2025 00:00 BRT; 1º login no log: 22/12/2025 09:19 BRT#(lf)    -- Semana fixa (UTC), p/ validar: substituir as duas primeiras por '2026-10-13 03:00'::timestamp AS dt_ini_utc, '2026-10-20 03:00'::timestamp AS dt_fim_utc#(lf)),#(lf)-- ------------------------------------------------------------#(lf)-- VÍNCULO VERSIONADO (SCD2 a partir de tb_profissional_vinculo_historico)#(lf)--   • 1 linha por estado do vínculo, válida em [dt_de, dt_ate).#(lf)--   • O histórico começa em 22/12/2025 sem foto inicial: a 1ª versão vale para trás até a criação do vínculo#(lf)--     (tb_profissional_vinculo.dt_criacao; sem a linha, INSERT → history_date, senão 1900).#(lf)--     v1.1 (26/10/2026): antes valia desde 1900, e logins anteriores à criação do vínculo eram atribuídos a ele.#(lf)--   • Linha DELETE encerra a versão anterior e não vira versão.#(lf)--   • Vínculos sem nenhum histórico (≈300) entram com o estado atual e validade infinita.#(lf)--   • Vínculo nunca muda de rede (validado 22/10/2026); muda função/perfil/escola.#(lf)-- ------------------------------------------------------------#(lf)vinculo_hist AS (#(lf)    SELECT#(lf)        h.co_profissional_vinculo, h.co_profissional, h.co_instituicao, h.co_funcao_id, h.co_perfil, h.tipo_operacao, h.history_date,#(lf)        ROW_NUMBER() OVER (PARTITION BY h.co_profissional_vinculo ORDER BY h.history_date, h.history_id)  AS nu_versao,#(lf)        LEAD(h.history_date) OVER (PARTITION BY h.co_profissional_vinculo ORDER BY h.history_date, h.history_id) AS dt_proxima#(lf)    FROM public.tb_profissional_vinculo_historico h#(lf)),#(lf)vinculo_versoes AS (#(lf)    SELECT#(lf)        vh.co_profissional, vh.co_instituicao, vh.co_funcao_id, vh.co_perfil,#(lf)        CASE WHEN vh.nu_versao = 1#(lf)             THEN LEAST(COALESCE(pv.dt_criacao, CASE WHEN vh.tipo_operacao = 'INSERT' THEN vh.history_date ELSE '1900-01-01'::timestamp END), vh.history_date)#(lf)             ELSE vh.history_date END                                                       AS dt_de,#(lf)        COALESCE(vh.dt_proxima, '9999-12-31'::timestamp)                                   AS dt_ate#(lf)    FROM vinculo_hist vh#(lf)    LEFT JOIN public.tb_profissional_vinculo pv ON pv.co_profissional_vinculo = vh.co_profissional_vinculo#(lf)    WHERE vh.tipo_operacao <> 'DELETE'#(lf)    UNION ALL#(lf)    SELECT v.co_profissional, v.co_instituicao, v.co_funcao_id, v.co_perfil, COALESCE(v.dt_criacao, '1900-01-01'::timestamp), '9999-12-31'::timestamp#(lf)    FROM public.tb_profissional_vinculo v#(lf)    LEFT JOIN (SELECT DISTINCT co_profissional_vinculo FROM public.tb_profissional_vinculo_historico) x ON x.co_profissional_vinculo = v.co_profissional_vinculo#(lf)    WHERE x.co_profissional_vinculo IS NULL#(lf)),#(lf)-- login × versão de vínculo vigente no momento do login (1 login pode casar com N vínculos simultâneos)#(lf)login_versoes AS (#(lf)    SELECT hl.id, hl.last_login, vv.co_instituicao AS co_rede, vv.co_funcao_id, vv.co_perfil#(lf)    FROM public.tb_historico_login_usuario hl#(lf)    INNER JOIN public.tb_profissional pr ON pr.co_usuario      = hl.co_usuario#(lf)    INNER JOIN vinculo_versoes vv        ON vv.co_profissional = pr.co_profissional#(lf)                                        AND hl.last_login >= vv.dt_de#(lf)                                        AND hl.last_login <  vv.dt_ate#(lf)),#(lf)grupos_acesso AS (#(lf)    SELECT 'acessos_escola' AS cd_metrica, 'F' AS tp_codigo, 1 AS cd_codigo#(lf)    UNION ALL SELECT 'acessos_escola', 'F', 5#(lf)    UNION ALL SELECT 'acessos_escola', 'F', 7#(lf)    UNION ALL SELECT 'acessos_escola', 'F', 8#(lf)    UNION ALL SELECT 'acessos_escola', 'F', 10#(lf)    UNION ALL SELECT 'acessos_escola', 'F', 11#(lf)    UNION ALL SELECT 'acessos_escola', 'F', 12#(lf)    UNION ALL SELECT 'acessos_escola', 'F', 16#(lf)    UNION ALL SELECT 'acessos_diretor_vice', 'F', 10#(lf)    UNION ALL SELECT 'acessos_diretor_vice', 'F', 16#(lf)    UNION ALL SELECT 'acessos_coord_pedagogico', 'F', 11#(lf)    UNION ALL SELECT 'acessos_docente', 'F', 1#(lf)    UNION ALL SELECT 'acessos_docente', 'F', 5#(lf)    UNION ALL SELECT 'acessos_docente', 'F', 8#(lf)    UNION ALL SELECT 'acessos_sec_escolar', 'F', 12#(lf)    UNION ALL SELECT 'acessos_monitor', 'F', 7#(lf)    UNION ALL SELECT 'acessos_secretaria', 'P', 6#(lf)    UNION ALL SELECT 'acessos_secretaria', 'P', 7#(lf)    UNION ALL SELECT 'acessos_secretaria', 'P', 8#(lf)    UNION ALL SELECT 'acessos_secretaria', 'P', 9#(lf)    UNION ALL SELECT 'acessos_secretaria', 'P', 10#(lf)    UNION ALL SELECT 'acessos_secretaria', 'P', 11#(lf)    UNION ALL SELECT 'acessos_sec_adjunto_assistente', 'P', 6#(lf)    UNION ALL SELECT 'acessos_sec_adjunto_assistente', 'P', 7#(lf)    UNION ALL SELECT 'acessos_coord_geral_assist_coord', 'P', 8#(lf)    UNION ALL SELECT 'acessos_coord_geral_assist_coord', 'P', 9#(lf)    UNION ALL SELECT 'acessos_coord_gestao_pessoas_assist', 'P', 10#(lf)    UNION ALL SELECT 'acessos_coord_gestao_pessoas_assist', 'P', 11#(lf)),#(lf)login_grupos AS (#(lf)    SELECT lv.id, lv.last_login, lv.co_rede, 'acessos' AS cd_metrica#(lf)    FROM login_versoes lv#(lf)    UNION ALL#(lf)    SELECT lv.id, lv.last_login, lv.co_rede, g.cd_metrica#(lf)    FROM login_versoes lv#(lf)    INNER JOIN grupos_acesso g ON g.tp_codigo = 'F' AND g.cd_codigo = lv.co_funcao_id#(lf)    UNION ALL#(lf)    SELECT lv.id, lv.last_login, lv.co_rede, g.cd_metrica#(lf)    FROM login_versoes lv#(lf)    INNER JOIN grupos_acesso g ON g.tp_codigo = 'P' AND g.cd_codigo = lv.co_perfil#(lf))#(lf)SELECT#(lf)    lg.id                                                                                                    AS id_login,#(lf)    lg.co_rede,#(lf)    lg.cd_metrica,#(lf)    MAX(CASE WHEN lg.last_login >= p.dt_ini_utc AND lg.last_login < p.dt_fim_utc THEN 1 ELSE 0 END)          AS fl_semana#(lf)FROM login_grupos lg#(lf)CROSS JOIN params p#(lf)WHERE lg.co_rede IS NOT NULL#(lf)GROUP BY 1, 2, 3", null, [EnableFolding=true]),
+				    Tipos   = Table.TransformColumnTypes(Fonte, {{"id_login", Int64.Type}, {"co_rede", Int64.Type}, {"cd_metrica", type text}, {"fl_semana", Int64.Type}})
+				in
+				    Tipos
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

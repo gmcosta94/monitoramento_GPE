@@ -1,0 +1,45 @@
+relationship 63c1df60-a654-4652-8e25-3f0037bb5d92
+	joinOnDateBehavior: datePartOnly
+	fromColumn: data_atual.date
+	toColumn: LocalDateTable_acb748e7-6b3f-4d33-ac88-23b85b20cf61.Date
+
+relationship f01a4355-453e-4292-bf87-c0ddf2d00192
+	fromColumn: fato_gpe.co_rede
+	toColumn: dim_rede.co_rede
+
+relationship 82aa66ad-cdf9-4c90-b829-5d8115a0e8d0
+	fromColumn: fato_gpe.cd_metrica
+	toColumn: dim_metrica.cd_metrica
+
+relationship fd4945ba-f25d-45cf-b2f2-802ed2e4c64a
+	fromColumn: fato_login.co_rede
+	toColumn: dim_rede.co_rede
+
+relationship ee958c0f-3ed3-4e35-8f14-d4f97766f3d2
+	fromColumn: fato_login.cd_metrica
+	toColumn: dim_metrica.cd_metrica
+
+relationship 264f5c63-d078-4cec-804a-8b6742fe9a64
+	fromColumn: dim_escola.co_rede
+	toColumn: dim_rede.co_rede
+
+relationship d5f5da93-e377-4701-876f-ce28b0970315
+	fromColumn: fato_escola.co_escola
+	toColumn: dim_escola.co_escola
+
+relationship ad4cb412-78be-4872-b51c-728f759a1f26
+	fromColumn: fato_rede_ano.co_rede
+	toColumn: dim_rede.co_rede
+
+relationship 2c9f94a0-3308-4508-b48c-b9a328cb431b
+	fromColumn: fato_rede_ano.nu_ano_letivo
+	toColumn: dim_ano_letivo.nu_ano_letivo
+
+relationship 2bc29ec8-e14a-4342-b43e-8372db94364e
+	fromColumn: fato_rede_ano.cd_grupo
+	toColumn: dim_grupo_acesso.cd_grupo
+
+relationship 7b331f59-a2ab-4972-a519-f16a63258308
+	fromColumn: fato_movimentacao.co_rede
+	toColumn: dim_rede.co_rede
+

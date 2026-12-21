@@ -1,0 +1,25 @@
+model Model
+	culture: pt-BR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		fastCombine
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["Adesao_GPE","cod_ibge","DirectQuery to AS - [GPE] Modelo de Dados Unificado"]
+
+annotation PBI_ProTooling = ["DevMode","MCP-PBIModeling"]
+
+ref table dim_rede
+ref table fato_gpe
+ref table q_param_extracao
+ref table dim_metrica
+ref table 'Medidas - Modelo'
+ref table 'Medidas Grid'
+ref table fato_login
+
+ref cultureInfo pt-BR
+

@@ -1,0 +1,70 @@
+/// co_escola × cd_metrica: acumulado, janelas móveis D-30/D-60/D-90, semanas com registro nos últimos 28 dias, última ocorrência. v0.1 24/11/2026.
+table fato_escola
+	lineageTag: 584aa517-0e27-46d4-851f-f1a8649a9e23
+
+	column co_escola
+		dataType: int64
+		formatString: 0
+		lineageTag: 61e6b904-dcd7-4baf-b162-6e01aa40e1a6
+		summarizeBy: none
+		sourceColumn: co_escola
+
+	column cd_metrica
+		dataType: string
+		lineageTag: 144e4f6d-b63c-4cb5-be65-359d80d7ec05
+		summarizeBy: none
+		sourceColumn: cd_metrica
+
+	column vl_acumulado
+		dataType: int64
+		formatString: #,0
+		lineageTag: 29844e94-c8ce-42aa-9097-5a283ff1623a
+		summarizeBy: sum
+		sourceColumn: vl_acumulado
+
+	column vl_d30
+		dataType: int64
+		formatString: #,0
+		lineageTag: db8093c0-2385-4e37-b527-1507dc0222fb
+		summarizeBy: sum
+		sourceColumn: vl_d30
+
+	column vl_d60
+		dataType: int64
+		formatString: #,0
+		lineageTag: 7bac2f17-64b2-44c9-8d55-6fa39dc743cd
+		summarizeBy: sum
+		sourceColumn: vl_d60
+
+	column vl_d90
+		dataType: int64
+		formatString: #,0
+		lineageTag: 24c33b2d-580f-4065-91fa-44994dcda09d
+		summarizeBy: sum
+		sourceColumn: vl_d90
+
+	column nu_semanas_d28
+		dataType: int64
+		formatString: 0
+		lineageTag: 562a6e4a-7169-438c-b500-f1c27994b850
+		summarizeBy: none
+		sourceColumn: nu_semanas_d28
+
+	column dt_ultima_ocorrencia
+		dataType: dateTime
+		formatString: dd/MM/yyyy
+		lineageTag: f6f122db-77f3-4574-92bf-282bbd6f0a52
+		summarizeBy: none
+		sourceColumn: dt_ultima_ocorrencia
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition fato_escola = m
+		mode: import
+		source =
+				let
+				    Fonte = Value.NativeQuery(AmazonRedshift.Database("{{REDSHIFT_HOST}}:5439","gpe",[Implementation="2.0"]), "-- ============================================================#(lf)-- GPE | MODELO UNIFICADO | fato_escola  v0.1 (24/11/2026)#(lf)-- Grão: co_escola × cd_metrica. Formato longo (como fato_gpe), só métricas aditivas por escola.#(lf)-- Janelas móveis até a data de referência (amanhã 00:00 BRT, igual a q_fato_gpe):#(lf)--   vl_d30 = [ref − 30d, ref) · vl_d60 = [ref − 60d, ref − 30d) · vl_d90 = [ref − 90d, ref − 60d)#(lf)--   nu_semanas_d28 = blocos de 7 dias com ≥1 ocorrência nos últimos 28 dias (0 a 4) → regra ""todas as semanas""#(lf)-- Métricas:#(lf)--   acessos_escola        logins de usuários com vínculo vigente NA ESCOLA no momento do login, funções escolares#(lf)--                         (mesmo grupo F de acessos_escola no q_fato_gpe). 1 login conta 1 vez por escola.#(lf)--                         Login de usuário com vínculo vigente em 10+ escolas não entra (ver login_n_escolas).#(lf)--   frequencias_enviadas  registros de frequência (escola da matrícula), igual ao q_fato_gpe#(lf)--   lancamentos_desempenho lançamentos com conteúdo (escola da turma), igual ao q_fato_gpe#(lf)--   cadastro_atualizado   eventos de inclusão/edição feitos no GPE (source_app = 'GPE') de matrícula, estudante#(lf)--                         (atribuído às escolas das matrículas ativas dele), vínculo de profissional na escola#(lf)--                         e turma (criação e edição). Histórico começa em 22/12/2025.#(lf)-- Exclusões: igual ao q_fato_gpe (registro ativo no caminho; escola/rede excluída tratada por flag na dim).#(lf)-- ============================================================#(lf)WITH params AS (#(lf)    SELECT#(lf)        CONVERT_TIMEZONE('America/Sao_Paulo', 'UTC', DATEADD(day, 1, DATE_TRUNC('day', CONVERT_TIMEZONE('UTC', 'America/Sao_Paulo', GETDATE())))) AS dt_ref_utc#(lf)),#(lf)janelas AS (#(lf)    SELECT#(lf)        dt_ref_utc,#(lf)        DATEADD(day, -28, dt_ref_utc) AS dt_d28,#(lf)        DATEADD(day, -30, dt_ref_utc) AS dt_d30,#(lf)        DATEADD(day, -60, dt_ref_utc) AS dt_d60,#(lf)        DATEADD(day, -90, dt_ref_utc) AS dt_d90#(lf)    FROM params#(lf)),#(lf)-- ------------------------------------------------------------#(lf)-- vínculo versionado (mesma lógica do q_fato_gpe v1.4.1, + co_escola)#(lf)-- ------------------------------------------------------------#(lf)vinculo_hist AS (#(lf)    SELECT#(lf)        h.co_profissional_vinculo, h.co_profissional, h.co_escola, h.co_funcao_id, h.tipo_operacao, h.history_date,#(lf)        ROW_NUMBER() OVER (PARTITION BY h.co_profissional_vinculo ORDER BY h.history_date, h.history_id)  AS nu_versao,#(lf)        LEAD(h.history_date) OVER (PARTITION BY h.co_profissional_vinculo ORDER BY h.history_date, h.history_id) AS dt_proxima#(lf)    FROM public.tb_profissional_vinculo_historico h#(lf)),#(lf)vinculo_versoes AS (#(lf)    SELECT#(lf)        vh.co_profissional, vh.co_escola, vh.co_funcao_id,#(lf)        CASE WHEN vh.nu_versao = 1#(lf)             THEN LEAST(COALESCE(pv.dt_criacao, CASE WHEN vh.tipo_operacao = 'INSERT' THEN vh.history_date ELSE '1900-01-01'::timestamp END), vh.history_date)#(lf)             ELSE vh.history_date END                                                       AS dt_de,#(lf)        COALESCE(vh.dt_proxima, '9999-12-31'::timestamp)                                   AS dt_ate#(lf)    FROM vinculo_hist vh#(lf)    LEFT JOIN public.tb_profissional_vinculo pv ON pv.co_profissional_vinculo = vh.co_profissional_vinculo#(lf)    WHERE vh.tipo_operacao <> 'DELETE'#(lf)    UNION ALL#(lf)    SELECT v.co_profissional, v.co_escola, v.co_funcao_id, COALESCE(v.dt_criacao, '1900-01-01'::timestamp), '9999-12-31'::timestamp#(lf)    FROM public.tb_profissional_vinculo v#(lf)    LEFT JOIN (SELECT DISTINCT co_profissional_vinculo FROM public.tb_profissional_vinculo_historico) x ON x.co_profissional_vinculo = v.co_profissional_vinculo#(lf)    WHERE x.co_profissional_vinculo IS NULL#(lf)),#(lf)-- ------------------------------------------------------------#(lf)-- eventos: 1 linha por (escola, métrica, evento); id_evento é texto para unir fontes diferentes#(lf)-- ------------------------------------------------------------#(lf)login_escola AS (#(lf)    SELECT DISTINCT vv.co_escola, hl.id, hl.last_login#(lf)    FROM public.tb_historico_login_usuario hl#(lf)    INNER JOIN public.tb_profissional pr ON pr.co_usuario      = hl.co_usuario#(lf)    INNER JOIN vinculo_versoes vv        ON vv.co_profissional = pr.co_profissional#(lf)                                        AND hl.last_login >= vv.dt_de#(lf)                                        AND hl.last_login <  vv.dt_ate#(lf)    WHERE vv.co_escola IS NOT NULL#(lf)      AND vv.co_funcao_id IN (1, 5, 7, 8, 10, 11, 12, 16)#(lf)),#(lf)login_n_escolas AS (#(lf)    SELECT id, COUNT(*) AS n_escolas#(lf)    FROM login_escola#(lf)    GROUP BY 1#(lf)),#(lf)-- login de quem tinha vínculo vigente em 10+ escolas não é atribuído a nenhuma escola (perfil de secretaria#(lf)-- cadastrado como diretor/secretário em todas as escolas; ex.: 1 usuário em 16 escolas). Continua contando na rede.#(lf)ev_acessos AS (#(lf)    SELECT le.co_escola, 'acessos_escola' AS cd_metrica, le.id::varchar(30) AS id_evento, le.last_login AS dt_evento_utc#(lf)    FROM login_escola le#(lf)    INNER JOIN login_n_escolas n ON n.id = le.id#(lf)    WHERE n.n_escolas < 10#(lf)),#(lf)ev_frequencia AS (#(lf)    SELECT mat.co_escola, 'frequencias_enviadas' AS cd_metrica, tfea.co_frequencia_estudante_aula::varchar(30) AS id_evento, tfea.dt_criacao AS dt_evento_utc#(lf)    FROM public.tb_frequencia_estudante_aula tfea#(lf)    INNER JOIN public.tb_matricula mat ON mat.co_matricula = tfea.co_matricula AND mat.fl_excluido = 'false'#(lf)    WHERE tfea.fl_excluido = 'false'#(lf)),#(lf)ev_desempenho AS (#(lf)    SELECT tt.co_escola, 'lancamentos_desempenho' AS cd_metrica, edi.co_estudante_desempenho_item::varchar(30) AS id_evento, edi.dt_criacao AS dt_evento_utc#(lf)    FROM public.tb_estudante_desempenho_item edi#(lf)    INNER JOIN public.tb_estudante_desempenho ed ON ed.co_estudante_desempenho = edi.co_estudante_desempenho AND ed.fl_excluido = 'false'#(lf)    INNER JOIN public.tb_diario_desempenho    dd ON dd.co_diario_desempenho    = ed.co_diario_desempenho    AND dd.fl_excluido = 'false'#(lf)    INNER JOIN public.tb_turma               tt ON tt.co_turma                = dd.co_turma                AND tt.fl_excluido = 'false'#(lf)    INNER JOIN public.tb_matricula          mat ON mat.co_matricula           = ed.co_matricula#(lf)    WHERE edi.fl_excluido = 'false'#(lf)      AND (edi.nu_nota IS NOT NULL OR edi.conceito IS NOT NULL OR edi.ds_diagnostico IS NOT NULL OR edi.co_sistema_avaliacao_opcoes_id IS NOT NULL)#(lf)),#(lf)estudante_escola AS (#(lf)    SELECT DISTINCT co_estudante, co_escola#(lf)    FROM public.tb_matricula#(lf)    WHERE fl_excluido = 'false'#(lf)),#(lf)ev_cadastro AS (#(lf)    -- matrícula incluída/editada no GPE (escola do registro de histórico)#(lf)    SELECT h.co_escola, 'cadastro_atualizado' AS cd_metrica, ('m' || h.history_id)::varchar(30) AS id_evento, h.history_date AS dt_evento_utc#(lf)    FROM public.tb_matricula_historico h#(lf)    WHERE h.source_app = 'GPE' AND h.tipo_operacao IN ('INSERT', 'UPDATE') AND h.co_escola IS NOT NULL#(lf)    UNION ALL#(lf)    -- estudante incluído/editado no GPE → escolas das matrículas ativas dele#(lf)    SELECT ee.co_escola, 'cadastro_atualizado', ('e' || h.history_id)::varchar(30), h.history_date#(lf)    FROM public.tb_estudante_historico h#(lf)    INNER JOIN estudante_escola ee ON ee.co_estudante = h.co_estudante#(lf)    WHERE h.source_app = 'GPE' AND h.tipo_operacao IN ('INSERT', 'UPDATE')#(lf)    UNION ALL#(lf)    -- vínculo de profissional na escola incluído/editado no GPE#(lf)    SELECT h.co_escola, 'cadastro_atualizado', ('v' || h.history_id)::varchar(30), h.history_date#(lf)    FROM public.tb_profissional_vinculo_historico h#(lf)    WHERE h.source_app = 'GPE' AND h.tipo_operacao IN ('INSERT', 'UPDATE') AND h.co_escola IS NOT NULL#(lf)    UNION ALL#(lf)    -- turma criada#(lf)    SELECT tt.co_escola, 'cadastro_atualizado', ('tc' || tt.co_turma)::varchar(30), tt.dt_criacao#(lf)    FROM public.tb_turma tt#(lf)    WHERE tt.fl_excluido = 'false'#(lf)    UNION ALL#(lf)    -- turma editada (só a última edição fica registrada)#(lf)    SELECT tt.co_escola, 'cadastro_atualizado', ('ta' || tt.co_turma)::varchar(30), tt.dt_atualizacao#(lf)    FROM public.tb_turma tt#(lf)    WHERE tt.fl_excluido = 'false'#(lf)      AND DATEDIFF('second', tt.dt_criacao, tt.dt_atualizacao) > 1#(lf)),#(lf)eventos AS (#(lf)    SELECT * FROM ev_acessos#(lf)    UNION ALL SELECT * FROM ev_frequencia#(lf)    UNION ALL SELECT * FROM ev_desempenho#(lf)    UNION ALL SELECT * FROM ev_cadastro#(lf))#(lf)SELECT#(lf)    e.co_escola,#(lf)    e.cd_metrica,#(lf)    COUNT(DISTINCT e.id_evento)                                                                                         AS vl_acumulado,#(lf)    COUNT(DISTINCT CASE WHEN e.dt_evento_utc >= j.dt_d30 AND e.dt_evento_utc < j.dt_ref_utc THEN e.id_evento END)        AS vl_d30,#(lf)    COUNT(DISTINCT CASE WHEN e.dt_evento_utc >= j.dt_d60 AND e.dt_evento_utc < j.dt_d30     THEN e.id_evento END)        AS vl_d60,#(lf)    COUNT(DISTINCT CASE WHEN e.dt_evento_utc >= j.dt_d90 AND e.dt_evento_utc < j.dt_d60     THEN e.id_evento END)        AS vl_d90,#(lf)    COUNT(DISTINCT CASE WHEN e.dt_evento_utc >= j.dt_d28 AND e.dt_evento_utc < j.dt_ref_utc#(lf)                        THEN FLOOR(DATEDIFF('second', e.dt_evento_utc, j.dt_ref_utc) / 604800.0) END)                     AS nu_semanas_d28,#(lf)    CONVERT_TIMEZONE('UTC', 'America/Sao_Paulo', MAX(CASE WHEN e.dt_evento_utc < j.dt_ref_utc THEN e.dt_evento_utc END))::date AS dt_ultima_ocorrencia#(lf)FROM eventos e#(lf)CROSS JOIN janelas j#(lf)WHERE e.co_escola IS NOT NULL#(lf)  AND e.co_escola <> 0#(lf)GROUP BY 1, 2", null, [EnableFolding=true]),
+				    Tipos = Table.TransformColumnTypes(Fonte, {{"co_escola", Int64.Type}, {"cd_metrica", type text}, {"vl_acumulado", Int64.Type}, {"vl_d30", Int64.Type}, {"vl_d60", Int64.Type}, {"vl_d90", Int64.Type}, {"nu_semanas_d28", Int64.Type}, {"dt_ultima_ocorrencia", type date}})
+				in
+				    Tipos
+

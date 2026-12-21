@@ -1,0 +1,71 @@
+/// 1 linha por escola (todas, excluídas por flag). co_rede → dim_rede. v0.1 24/11/2026.
+table dim_escola
+	lineageTag: eacadd23-ca7a-4206-92c3-7185551352a0
+
+	column co_escola
+		dataType: int64
+		formatString: 0
+		lineageTag: bcd2e52e-551f-4da8-bd6f-ccb65cbec326
+		summarizeBy: none
+		sourceColumn: co_escola
+
+	column co_rede
+		dataType: int64
+		formatString: 0
+		lineageTag: 413eb39e-d63d-438b-903d-b61c2e113510
+		summarizeBy: none
+		sourceColumn: co_rede
+
+	column no_escola
+		dataType: string
+		lineageTag: 1d99fae0-1571-4284-b9f2-ff11414a3ff9
+		summarizeBy: none
+		sourceColumn: no_escola
+
+	column nu_inep
+		dataType: string
+		lineageTag: 91a92e9d-ec5c-4b9f-b3fd-abdf19bfd429
+		summarizeBy: none
+		sourceColumn: nu_inep
+
+	column co_escola_situacao
+		dataType: int64
+		formatString: 0
+		lineageTag: b5779f6e-13bd-4213-8779-e407fd814ff3
+		summarizeBy: none
+		sourceColumn: co_escola_situacao
+
+	column no_escola_situacao
+		dataType: string
+		lineageTag: b43f6ecc-d7a1-4052-a0ab-fe2c3ccdb62d
+		summarizeBy: none
+		sourceColumn: no_escola_situacao
+
+	column fl_escola_excluida
+		dataType: int64
+		formatString: 0
+		lineageTag: b09502b2-e581-48a8-9747-361390934b19
+		summarizeBy: none
+		sourceColumn: fl_escola_excluida
+
+	column fl_em_atividade
+		dataType: int64
+		formatString: 0
+		lineageTag: acef4bf8-c983-4132-81b6-cbd6b689eb0d
+		summarizeBy: none
+		sourceColumn: fl_em_atividade
+
+	column ds_origem_cadastro
+		dataType: string
+		lineageTag: ca536438-82c2-4529-82b8-1a19916016f1
+		summarizeBy: none
+		sourceColumn: ds_origem_cadastro
+
+	partition dim_escola = m
+		mode: import
+		source =
+				let
+				    Fonte = Value.NativeQuery(AmazonRedshift.Database("{{REDSHIFT_HOST}}:5439","gpe",[Implementation="2.0"]), "-- ============================================================#(lf)-- GPE | MODELO UNIFICADO | dim_escola  v0.1 (24/11/2026)#(lf)-- Grão: 1 linha por escola (tb_escola.co_escola), TODAS as escolas (excluídas por flag, não por WHERE).#(lf)-- co_rede = tb_escola.co_instituicao → relação N:1 com dim_rede.#(lf)-- co_escola = 0 é registro técnico (não é escola) → fora.#(lf)-- ============================================================#(lf)SELECT#(lf)    te.co_escola,#(lf)    te.co_instituicao                                                    AS co_rede,#(lf)    te.no_escola,#(lf)    te.nu_inep,#(lf)    te.co_escola_situacao,#(lf)    sit.no_escola_situacao,#(lf)    CASE WHEN te.fl_excluido = 'true' THEN 1 ELSE 0 END                  AS fl_escola_excluida,#(lf)    CASE WHEN te.fl_excluido = 'false' AND te.co_escola_situacao = 1 THEN 1 ELSE 0 END AS fl_em_atividade,   -- = escolas_ativas no q_fato_gpe#(lf)    CASE WHEN te.co_escola_sgp IS NULL THEN 'GPE' ELSE 'SGP' END         AS ds_origem_cadastro#(lf)FROM public.tb_escola te#(lf)LEFT JOIN public.tb_escola_situacao sit ON sit.co_escola_situacao = te.co_escola_situacao#(lf)WHERE te.co_escola <> 0", null, [EnableFolding=true])
+				in
+				    Fonte
+

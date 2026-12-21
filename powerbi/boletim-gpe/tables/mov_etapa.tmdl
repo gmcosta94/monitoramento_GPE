@@ -1,0 +1,39 @@
+/// Linhas dos gráficos de movimentação (uma por etapa). Desconectada: os filtros chegam à fato_movimentacao via TREATAS nas medidas.
+table 'Mov Etapa'
+	lineageTag: 37127e93-2108-46ba-89cd-2bc7bb29a701
+
+	column Etapa
+		dataType: string
+		isHidden
+		lineageTag: 9e1b9131-bab6-43ab-9470-da9d06ff48ea
+		summarizeBy: none
+		sourceColumn: [Etapa]
+
+		annotation SummarizationSetBy = Automatic
+
+	column Rótulo
+		dataType: string
+		lineageTag: 807dccc2-3300-4864-a9dc-7a9a0ad851b8
+		summarizeBy: none
+		sourceColumn: [Rótulo]
+		sortByColumn: Ordem
+
+		annotation SummarizationSetBy = Automatic
+
+	column Ordem
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 0497eb72-d3cf-4891-bc46-e3ab1759288e
+		summarizeBy: none
+		sourceColumn: [Ordem]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Mov Etapa' = calculated
+		mode: import
+		source =
+				DATATABLE ( "Etapa", STRING, "Rótulo", STRING, "Ordem", INTEGER,
+				    { { "Educação Infantil", "Educação Infantil", 1 }, { "EF Anos Iniciais", "EF Anos Iniciais", 2 }, { "EF Anos Finais", "EF Anos Finais", 3 }, { "EF multietapa/correção de fluxo", "EF Multietapa / correção de fluxo", 4 }, { "Ensino Médio", "Ensino Médio", 5 }, { "EJA", "EJA", 6 }, { "Educação Profissional", "Educação Profissional", 7 }, { "Outras etapas", "Outras etapas", 8 } }
+				)
+

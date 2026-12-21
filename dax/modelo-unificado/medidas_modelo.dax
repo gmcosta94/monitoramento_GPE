@@ -1,0 +1,214 @@
+// GERADO por tools/gpe_repo.py a partir de powerbi/modelo-unificado/tables/medidas_modelo.tmdl. Não edite aqui.
+// Tabela: Medidas - Modelo — Tabela só de medidas (sem dados).
+
+// ======================================================================
+// 1. Base
+// ======================================================================
+
+// Soma de fato_gpe[vl_acumulado]. Use com uma métrica no contexto (dim_metrica).
+// formato: #,0
+[Valor Acumulado] =
+       -- acessos: 1 por login (CPF) no total; por rede, o mesmo número de antes
+       IF ( ISEMPTY ( fato_login ),
+            SUM ( fato_gpe[vl_acumulado] ),
+            DISTINCTCOUNT ( fato_login[id_login] ) )
+
+// Soma de fato_gpe[vl_semana] (semana corrente, segunda 00:00 BRT).
+// formato: #,0
+[Valor Semana] =
+    IF ( ISEMPTY ( fato_login ),
+            SUM ( fato_gpe[vl_semana] ),
+            CALCULATE ( DISTINCTCOUNT ( fato_login[id_login] ), fato_login[fl_semana] = 1 ) + 0 )
+
+// formato: #,0
+[Redes com Registro] =
+    CALCULATE ( DISTINCTCOUNT ( fato_gpe[co_rede] ), fato_gpe[vl_acumulado] > 0 )
+
+// formato: #,0
+[Redes com Registro na Semana] =
+    CALCULATE ( DISTINCTCOUNT ( fato_gpe[co_rede] ), fato_gpe[vl_semana] > 0 )
+
+// Redes cuja 1ª ocorrência da métrica caiu na semana corrente (+N redes).
+// formato: #,0
+[Redes Novas na Semana] =
+    CALCULATE ( DISTINCTCOUNT ( fato_gpe[co_rede] ), fato_gpe[fl_nova_na_semana] = 1 )
+
+// ======================================================================
+// 2. Acessos
+// ======================================================================
+
+// Logins + dias de acesso antigo com uso do GPE (pré-log).
+// formato: #,0
+[Acessos com Antigos GPE] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos" )
+        + CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_antigos_gpe" )
+
+// Logins + dias de acesso antigo total, inclui dados vindos do SGP (pré-log).
+// formato: #,0
+[Acessos com Antigos Total] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos" )
+        + CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_antigos_total" )
+
+// formato: #,0
+[Redes com Acesso (login)] =
+    CALCULATE ( DISTINCTCOUNT ( fato_gpe[co_rede] ), REMOVEFILTERS ( dim_metrica ), fato_gpe[cd_metrica] = "acessos" )
+
+// formato: #,0
+[Redes com Acesso (login + antigos GPE)] =
+    CALCULATE ( DISTINCTCOUNT ( fato_gpe[co_rede] ), REMOVEFILTERS ( dim_metrica ), fato_gpe[cd_metrica] IN { "acessos", "acessos_antigos_gpe" } )
+
+// formato: #,0
+[Redes com Acesso (login + antigos total)] =
+    CALCULATE ( DISTINCTCOUNT ( fato_gpe[co_rede] ), REMOVEFILTERS ( dim_metrica ), fato_gpe[cd_metrica] IN { "acessos", "acessos_antigos_total" } )
+
+// ======================================================================
+// 3. Razões
+// ======================================================================
+
+// formato: #,0.0
+[Estudantes por Turma] =
+    DIVIDE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "estudantes_enturmados" ),
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "turmas_com_enturmados" ) )
+
+// formato: #,0.0
+[Quadros de Horário por Turma] =
+    DIVIDE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "quadros_horarios_criados" ),
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "turmas_com_quadro_horario" ) )
+
+// formato: #,0.0
+[Frequências por Matrícula] =
+    DIVIDE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "frequencias_enviadas" ),
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_com_frequencia_enviada" ) )
+
+// formato: #,0
+[Matrizes Cadastradas (todas)] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] IN { "matrizes_publicadas", "matrizes_nao_publicadas" } )
+
+// formato: 0.0%
+[% Escolas com Frequência Lançada] =
+    DIVIDE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "escolas_com_frequencia_lancada" ),
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "escolas_ativas" ) )
+
+// formato: 0.0%
+[% Escolas com Desempenho Lançado] =
+    DIVIDE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "escolas_com_desempenho_lancado" ),
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "escolas_ativas" ) )
+
+// formato: 0.0%
+[% Diários de Desempenho em Uso] =
+    DIVIDE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "diarios_desempenho_em_uso" ),
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "diarios_desempenho_criados" ) )
+
+// formato: 0.0%
+[% Turmas com Ciclo Completo] =
+    DIVIDE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "turmas_ciclo_completo" ),
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "turmas_cadastradas" ) )
+
+// ======================================================================
+// 4. Integração
+// ======================================================================
+
+// formato: 0.0%
+[Taxa Sucesso Integração] =
+    VAR _cad = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_cadastrados" )
+    VAR _atu = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_atualizados" )
+    VAR _err = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_com_erro" )
+    RETURN DIVIDE ( _cad + _atu, _cad + _atu + _err )
+
+// formato: 0.0%
+[Taxa Sucesso Integração Início Semana] =
+    VAR _cad = CALCULATE ( [Valor Acumulado] - [Valor Semana], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_cadastrados" )
+    VAR _atu = CALCULATE ( [Valor Acumulado] - [Valor Semana], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_atualizados" )
+    VAR _err = CALCULATE ( [Valor Acumulado] - [Valor Semana], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_com_erro" )
+    RETURN DIVIDE ( _cad + _atu, _cad + _atu + _err )
+
+// formato: +0.0;-0.0;0.0
+[Variação Taxa Integração (p.p.)] =
+    ( [Taxa Sucesso Integração] - [Taxa Sucesso Integração Início Semana] ) * 100
+
+// ======================================================================
+// 5. Rótulos
+// ======================================================================
+
+// formato: dd/MM/yyyy
+[Semana Início] =
+    MAX ( q_param_extracao[dt_semana_ini] )
+
+// formato: dd/MM/yyyy
+[Semana Fim] =
+    MAX ( q_param_extracao[dt_semana_fim] )
+
+// formato: dd/MM/yyyy HH:mm
+[Data Extração] =
+    MAX ( q_param_extracao[dt_extracao] )
+
+[Rótulo Semana] =
+    "Semana de " & FORMAT ( [Semana Início], "dd/MM" ) & " a " & FORMAT ( [Semana Fim], "dd/MM" )
+
+// ======================================================================
+// 6. Movimentação de matrículas
+// ======================================================================
+
+// Alterações de matrícula feitas pela planilha de movimentação (1 linha = 1 alteração no histórico).
+// formato: #,0
+[Movimentações] =
+    COUNTROWS ( fato_movimentacao )
+
+// Matrículas distintas alteradas pela planilha de movimentação.
+// formato: #,0
+[Matrículas Movimentadas] =
+    DISTINCTCOUNT ( fato_movimentacao[co_matricula] )
+
+// Escolas com ao menos uma matrícula alterada pela planilha. Não soma entre etapas/tipos.
+// formato: #,0
+[Escolas que Movimentaram] =
+    DISTINCTCOUNT ( fato_movimentacao[co_escola] )
+
+// formato: #,0
+[Redes que Movimentaram] =
+    DISTINCTCOUNT ( fato_movimentacao[co_rede] )
+
+// Movimentações nos últimos 7 dias (incluindo hoje, BRT).
+// formato: #,0
+[Movimentações na Semana] =
+    CALCULATE ( COUNTROWS ( fato_movimentacao ), fato_movimentacao[fl_semana] = 1 )
+
+// Matrículas cuja 1ª movimentação caiu nos últimos 7 dias (+N do acumulado).
+// formato: #,0
+[Matrículas Movimentadas Novas na Semana] =
+    COUNTROWS (
+        FILTER (
+            VALUES ( fato_movimentacao[co_matricula] ),
+            CALCULATE ( COUNTROWS ( fato_movimentacao ), fato_movimentacao[fl_semana] = 1 ) > 0
+                && CALCULATE ( COUNTROWS ( fato_movimentacao ), fato_movimentacao[fl_semana] = 0 ) = 0
+        )
+    )
+
+// Escolas cuja 1ª movimentação caiu nos últimos 7 dias (+N do acumulado).
+// formato: #,0
+[Escolas Novas na Semana (Movimentação)] =
+    COUNTROWS (
+        FILTER (
+            VALUES ( fato_movimentacao[co_escola] ),
+            CALCULATE ( COUNTROWS ( fato_movimentacao ), fato_movimentacao[fl_semana] = 1 ) > 0
+                && CALCULATE ( COUNTROWS ( fato_movimentacao ), fato_movimentacao[fl_semana] = 0 ) = 0
+        )
+    )
+
+// Redes cuja 1ª movimentação caiu nos últimos 7 dias (+N do acumulado).
+// formato: #,0
+[Redes Novas na Semana (Movimentação)] =
+    COUNTROWS (
+        FILTER (
+            VALUES ( fato_movimentacao[co_rede] ),
+            CALCULATE ( COUNTROWS ( fato_movimentacao ), fato_movimentacao[fl_semana] = 1 ) > 0
+                && CALCULATE ( COUNTROWS ( fato_movimentacao ), fato_movimentacao[fl_semana] = 0 ) = 0
+        )
+    )

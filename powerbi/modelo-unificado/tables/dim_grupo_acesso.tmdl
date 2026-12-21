@@ -1,0 +1,75 @@
+/// Perfis de secretaria (6 a 13, um a um + total) e grupos de função de escola usados em fato_rede_ano[cd_grupo]. v0.1 30/11/2026.
+table dim_grupo_acesso
+	lineageTag: 2a2766f9-9cd9-4ee5-a834-bc9db0edb9e1
+
+	column cd_grupo
+		dataType: string
+		lineageTag: 18f5ec85-89c5-4c0d-865a-79170d6adab6
+		summarizeBy: none
+		sourceColumn: cd_grupo
+
+	column no_grupo
+		dataType: string
+		lineageTag: 138dffcc-0aee-40dd-a20c-4ae1fb228e5c
+		summarizeBy: none
+		sourceColumn: no_grupo
+
+	column no_rotulo
+		dataType: string
+		lineageTag: 4c38b00b-e5d4-43f6-9c12-3b7cabdc9709
+		summarizeBy: none
+		sourceColumn: no_rotulo
+		sortByColumn: nu_ordem
+
+	column no_plural
+		dataType: string
+		lineageTag: b4f8168e-2ee7-4da6-ab26-1b5108559e25
+		summarizeBy: none
+		sourceColumn: no_plural
+
+	column ds_nivel
+		dataType: string
+		lineageTag: 798bc73d-5fb2-4b8f-a9d8-5607cbfe27de
+		summarizeBy: none
+		sourceColumn: ds_nivel
+
+	column nu_ordem
+		dataType: int64
+		formatString: 0
+		lineageTag: 2414b78a-b671-4363-9240-b4b9fbea1f44
+		summarizeBy: none
+		sourceColumn: nu_ordem
+
+	column fl_individual
+		dataType: int64
+		formatString: 0
+		lineageTag: 40646c04-53bb-49d8-af11-44908ebb20eb
+		summarizeBy: none
+		sourceColumn: fl_individual
+
+	partition dim_grupo_acesso = m
+		mode: import
+		source =
+				let
+				    Fonte = #table(
+				        type table [cd_grupo = text, no_grupo = text, no_rotulo = text, no_plural = text, ds_nivel = text, nu_ordem = Int64.Type, fl_individual = Int64.Type],
+				        {
+				            {"-", "(sem grupo)", "", "", "Rede", 0, 0},
+				            {"sec_06_secretario_adjunto", "Secretário(a) Adjunto(a)", "Secretário Adjunto", "secretários adjuntos", "Secretaria", 1, 1},
+				            {"sec_07_assistente_secretario", "Assistente do Secretário", "Assistente Secretário", "assistentes", "Secretaria", 2, 1},
+				            {"sec_08_coord_pedagogico", "Coordenador(a) Geral Pedagógico", "Coord. Pedagógico", "coordenadores", "Secretaria", 3, 1},
+				            {"sec_09_assist_coord_pedagogica", "Assistente da Coordenação Pedagógica", "Assistente Coord. Pedag.", "assistentes", "Secretaria", 4, 1},
+				            {"sec_10_coord_gestao_pessoas", "Coordenador(a) Geral de Gestão de Pessoas", "Coord. Gestão Pessoas", "coordenadores", "Secretaria", 5, 1},
+				            {"sec_11_assist_gestao_pessoas", "Assistente da Coordenação de Gestão de Pessoas", "Assistente Gestão Pessoas", "assistentes", "Secretaria", 6, 1},
+				            {"sec_12_coord_administrativo", "Coordenador(a) Geral Administrativo", "Coord. Geral Adm.", "coordenadores", "Secretaria", 7, 1},
+				            {"sec_13_assist_coord_administrativa", "Assistente da Coordenação Administrativa", "Assistente Coord. Adm.", "assistentes", "Secretaria", 8, 1},
+				            {"sec_total", "Equipe da secretaria (perfis 6 a 13)", "Secretaria", "profissionais", "Secretaria", 9, 0},
+				            {"esc_diretor_vice", "Diretor(a) e vice-diretor(a)", "Diretores", "diretores", "Escola", 11, 1},
+				            {"esc_docente", "Docentes", "Docentes", "docentes", "Escola", 12, 1},
+				            {"esc_sec_escolar", "Secretário(a) escolar", "Sec. escolares", "secretários", "Escola", 13, 1},
+				            {"esc_monitor", "Monitor(a)", "Monitores", "monitores", "Escola", 14, 1},
+				            {"esc_coord_pedagogico", "Coordenador(a) pedagógico(a)", "Coord. pedag.", "coordenadores", "Escola", 15, 1}
+				        })
+				in
+				    Fonte
+
