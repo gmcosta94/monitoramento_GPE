@@ -1,6 +1,6 @@
 # Migração para o modelo unificado: o que mudou nos números
 
-Comparação feita em 23/10/2026, antes de trocar a fonte dos relatórios. Universo: termo aceito, adesão e sem redes de teste (2.735 redes). As consultas antigas estão em [`sql/legado/`](../../sql/legado/).
+Comparação feita em 23/10/2026, antes de trocar a fonte dos relatórios. Universo: termo aceito, adesão e sem redes de teste (2.735 redes). As consultas antigas estão nas pastas `legado/` do [Boletim](../../boletim-gpe/legado/) e dos [Grids](../../grids-gpe/legado/).
 
 > São números de outubro de 2026 e da primeira versão do modelo. Servem para explicar **por que** mudaram. As regras de acesso, origem e semana ainda mudaram depois ([CHANGELOG](../../CHANGELOG.md)).
 

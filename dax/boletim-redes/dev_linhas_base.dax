@@ -1,9 +1,0 @@
-// GERADO por tools/gpe_repo.py a partir de powerbi/boletim-redes/tables/dev_linhas_base.tmdl. Não edite aqui.
-// Tabela: Dev Linhas Base — Linhas fixas da tabela 'Base cadastral' (página 1). no_linha nas linhas; medidas 'Dev Base *' nas colunas. cd_metrica = código em fato_rede_ano; fl_ano = 1 se a linha respeita a segmentação de ano letivo.
-
-// ======================================================================
-// Tabela calculada
-// ======================================================================
-
-'Dev Linhas Base' =
-    DATATABLE ( "nu_ordem", INTEGER, "no_linha", STRING, "cd_metrica", STRING, "fl_ano", INTEGER, { { 1, "Escolas cadastradas", "escolas_cadastradas_total", 0 }, { 2, "Escolas com cadastro atualizado", "-", 0 }, { 3, "Profissionais cadastrados", "profissionais_cadastrados_total", 0 }, { 4, "Estudantes cadastrados", "estudantes_cadastrados_total", 1 }, { 5, "Matrículas · Ed. Infantil", "matriculas_educacao_infantil", 1 }, { 6, "Matrículas · EF Anos Iniciais", "matriculas_ef_anos_iniciais", 1 }, { 7, "Matrículas · EF Anos Finais", "matriculas_ef_anos_finais", 1 }, { 8, "Matrículas · Total", "matriculas_ativas", 1 }, { 9, "Matrículas por estudante", "-", 1 } } )

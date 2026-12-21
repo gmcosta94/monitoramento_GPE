@@ -4,6 +4,8 @@ Mudanças no modelo unificado e nos relatórios. As datas até 17/12/2026 foram 
 
 ## 21/12/2026: repositório
 
+- Pastas reorganizadas por produto: modelo unificado, Boletim GPE, Grids GPE e Boletim Redes.
+- Definidos os responsáveis técnicos e pelas regras de negócio.
 - Primeira versão do repositório, extraída dos `.pbip` salvos. Nenhuma regra mudou.
 - Regras conferidas no banco e nos três relatórios abertos: as somas fecham, e as diferenças de regra entre `fato_gpe`, `fato_escola` e `fato_rede_ano` não mudam nenhum número hoje ([resultados](docs/operacao.md#conferir-se-os-números-estão-certos)).
 

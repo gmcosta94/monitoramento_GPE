@@ -1,0 +1,326 @@
+// GERADO por tools/gpe_repo.py a partir de grids-gpe/tmdl/tables/medidas_grid.tmdl. Não edite aqui.
+// Tabela: Medidas Grid — Uma medida por coluna dos grids (modelo unificado). Nome = cabeçalho do grid.
+
+// ======================================================================
+// 1. Acessos
+// ======================================================================
+
+// cd_metrica = acessos
+// formato: #,0
+[Acessos] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos" ),
+        0 )
+
+// cd_metrica = acessos_escola
+// formato: #,0
+[Acessos - Escola] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_escola" ),
+        0 )
+
+// cd_metrica = acessos_secretaria
+// formato: #,0
+[Acessos - Secretaria] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_secretaria" ),
+        0 )
+
+// cd_metrica = acessos_diretor_vice
+// formato: #,0
+[Acessos - Diretor e Vice] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_diretor_vice" ),
+        0 )
+
+// cd_metrica = acessos_sec_escolar
+// formato: #,0
+[Acessos - Secretário Escolar] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_sec_escolar" ),
+        0 )
+
+// cd_metrica = acessos_coord_pedagogico
+// formato: #,0
+[Acessos - Coordenador Pedagógico] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_coord_pedagogico" ),
+        0 )
+
+// cd_metrica = acessos_docente
+// formato: #,0
+[Acessos - Docentes] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_docente" ),
+        0 )
+
+// cd_metrica = acessos_monitor
+// formato: #,0
+[Acessos - Monitores] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_monitor" ),
+        0 )
+
+// cd_metrica = acessos_sec_adjunto_assistente
+// formato: #,0
+[Acessos - Sec. Adjunto e Assistente] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_sec_adjunto_assistente" ),
+        0 )
+
+// cd_metrica = acessos_coord_geral_assist_coord
+// formato: #,0
+[Acessos - Coord. Geral e Assistente] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_coord_geral_assist_coord" ),
+        0 )
+
+// cd_metrica = acessos_coord_gestao_pessoas_assist
+// formato: #,0
+[Acessos - Coord. Geral de Gestão de Pessoas e Assist.] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_coord_gestao_pessoas_assist" ),
+        0 )
+
+// ======================================================================
+// 2. Cadastros
+// ======================================================================
+
+// cd_metrica = escolas_cadastradas_gpe
+// formato: #,0
+[Escolas Cadastradas] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "escolas_cadastradas_gpe" ),
+        0 )
+
+// cd_metrica = escolas_editadas
+// formato: #,0
+[Escolas Editadas] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "escolas_editadas" ),
+        0 )
+
+// cd_metrica = profissionais_cadastrados_total
+// formato: #,0
+[Profissionais Cadastrados - Total] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "profissionais_cadastrados_total" ),
+        0 )
+
+// cd_metrica = profissionais_cadastrados_gpe
+// formato: #,0
+[Profissionais Cadastrados - GPE] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "profissionais_cadastrados_gpe" ),
+        0 )
+
+// cd_metrica = profissionais_editados
+// formato: #,0
+[Profissionais Editados] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "profissionais_editados" ),
+        0 )
+
+// cd_metrica = estudantes_cadastrados_total
+// formato: #,0
+[Estudantes Cadastrados - Total] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "estudantes_cadastrados_total" ),
+        0 )
+
+// cd_metrica = estudantes_cadastrados_gpe
+// formato: #,0
+[Estudantes Cadastrados - GPE] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "estudantes_cadastrados_gpe" ),
+        0 )
+
+// cd_metrica = estudantes_editados
+// formato: #,0
+[Estudantes Editados] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "estudantes_editados" ),
+        0 )
+
+// cd_metrica = matriculas_cadastradas_total
+// formato: #,0
+[Matrículas Cadastradas - Total] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_cadastradas_total" ),
+        0 )
+
+// cd_metrica = matriculas_cadastradas_gpe
+// formato: #,0
+[Matrículas Cadastradas - GPE] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_cadastradas_gpe" ),
+        0 )
+
+// cd_metrica = matriculas_educacao_infantil
+// formato: #,0
+[Matrículas Cadastradas - Ed. Infantil] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_educacao_infantil" ),
+        0 )
+
+// cd_metrica = matriculas_ef_anos_iniciais
+// formato: #,0
+[Matrículas Cadastradas - Ensino Fundamental (Anos Iniciais)] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_ef_anos_iniciais" ),
+        0 )
+
+// cd_metrica = matriculas_ef_anos_finais
+// formato: #,0
+[Matrículas Cadastradas - Ensino Fundamental (Anos Finais)] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_ef_anos_finais" ),
+        0 )
+
+// cd_metrica = matriculas_ensino_medio
+// formato: #,0
+[Matrículas Cadastradas - Ensino Médio] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_ensino_medio" ),
+        0 )
+
+// cd_metrica = matriculas_editadas
+// formato: #,0
+[Matrículas Editadas] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_editadas" ),
+        0 )
+
+// formato: 0
+[Matrículas Cadastradas - Ensino Fundamental (Outros)] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matriculas_ef_outros" ),
+        0 )
+
+// ======================================================================
+// 3. Configurações
+// ======================================================================
+
+// cd_metrica = calendarios_publicados
+// formato: #,0
+[Calendários Cadastrados] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "calendarios_publicados" ),
+        0 )
+
+// cd_metrica = eventos_editados
+// formato: #,0
+[Eventos Editados] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "eventos_editados" ),
+        0 )
+
+// cd_metrica = areas_conhecimento
+// formato: #,0
+[Áreas do Conhecimento Cadastradas] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "areas_conhecimento" ),
+        0 )
+
+// cd_metrica = componentes_curriculares
+// formato: #,0
+[Componentes Curriculares Cadastrados] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "componentes_curriculares" ),
+        0 )
+
+// cd_metrica = atividades_complementares
+// formato: #,0
+[Atividades Complementares Cadastradas] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "atividades_complementares" ),
+        0 )
+
+// cd_metrica = matrizes_publicadas
+// formato: #,0
+[Matrizes Cadastradas] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "matrizes_publicadas" ),
+        0 )
+
+// Publicadas + não publicadas (Grid Secretaria).
+// formato: #,0
+[Matrizes Curriculares Cadastradas] =
+    COALESCE ( [Matrizes Cadastradas (todas)], 0 )
+
+// ======================================================================
+// 4. Nível escola
+// ======================================================================
+
+// cd_metrica = turmas_cadastradas
+// formato: #,0
+[Turmas Cadastradas] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "turmas_cadastradas" ),
+        0 )
+
+// cd_metrica = estudantes_enturmados
+// formato: #,0
+[Estudantes Enturmados] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "estudantes_enturmados" ),
+        0 )
+
+// cd_metrica = docentes_alocados
+// formato: #,0
+[Docentes Alocados] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "docentes_alocados" ),
+        0 )
+
+// cd_metrica = quadros_horarios_definidos
+// formato: #,0
+[Quadros Horários Definidos] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "quadros_horarios_definidos" ),
+        0 )
+
+// cd_metrica = estudantes_com_frequencia_enviada
+// formato: #,0
+[Estudantes com Frequência Enviada] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "estudantes_com_frequencia_enviada" ),
+        0 )
+
+// cd_metrica = estudantes_sem_frequencia
+// formato: #,0
+[Estudantes sem Frequência Registrada] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "estudantes_sem_frequencia" ),
+        0 )
+
+// cd_metrica = diarios_desempenho_criados
+// formato: #,0
+[Desempenhos Registrados] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "diarios_desempenho_criados" ),
+        0 )
+
+// cd_metrica = diarios_classe_configurados
+// formato: #,0
+[Diários de Classe Configurados] =
+    COALESCE (
+        CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "diarios_classe_configurados" ),
+        0 )
+
+// estudantes_enturmados / turmas_com_enturmados
+// formato: #,0.0
+[Média de Estudantes por Turma] =
+    COALESCE ( [Estudantes por Turma], 0 )
+
+// quadros_horarios_criados / turmas_com_quadro_horario (mesma conta do grid atual)
+// formato: #,0.0
+[Quadros Horários Definidos por Turma] =
+    COALESCE ( [Quadros de Horário por Turma], 0 )
+
+// ======================================================================
+// Tabela calculada
+// ======================================================================
+
+'Medidas Grid' =
+    ROW ( "x", 0 )

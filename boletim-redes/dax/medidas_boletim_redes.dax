@@ -1,0 +1,733 @@
+// GERADO por tools/gpe_repo.py a partir de boletim-redes/tmdl/tables/medidas_boletim_redes.tmdl. Não edite aqui.
+// Tabela: Medidas - Boletim Redes — Medidas de apresentação da Devolutiva das Redes (Boletim Redes). Regras gerais ficam no modelo unificado.
+
+// ======================================================================
+// 0. Ano letivo
+// ======================================================================
+
+// 0 = todos os anos (nenhum ou mais de um ano marcado na segmentação).
+// formato: 0
+[Dev Ano Letivo Selecionado] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN _ano
+
+[Dev Ano Letivo Texto] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN IF ( _ano = 0, "Todos os anos letivos", "Ano letivo " & _ano )
+
+// ======================================================================
+// 1. Cabeçalho e situação
+// ======================================================================
+
+// Data (Brasília) da extração do modelo. É a 'data de referência' da devolutiva.
+// formato: dd/MM/yyyy
+[Dev Data Referência] =
+    VAR _d = [Data Extração]
+    RETURN IF ( NOT ISBLANK ( _d ), DATE ( YEAR ( _d ), MONTH ( _d ), DAY ( _d ) ) )
+
+// Município / UF da rede selecionada.
+[Dev Rede Título] =
+    IF (
+        HASONEVALUE ( dim_rede[co_rede] ),
+        SELECTEDVALUE ( dim_rede[no_municipio] ) & " / " & SELECTEDVALUE ( dim_rede[sg_uf] ),
+        "Selecione uma rede" )
+
+[Dev Rede Subtítulo] =
+    IF (
+        HASONEVALUE ( dim_rede[co_rede] ),
+        "Rede " & LOWER ( SELECTEDVALUE ( dim_rede[no_dependencia_adm] ) ) & " · Cód. " & SELECTEDVALUE ( dim_rede[co_rede] ) & " no GPE" )
+
+[Dev Cód IBGE Texto] =
+    IF ( HASONEVALUE ( dim_rede[co_rede] ), "Cód. IBGE " & SELECTEDVALUE ( dim_rede[co_ibge] ) )
+
+[Dev Referência Texto] =
+    "Referência: " & FORMAT ( [Dev Data Referência], "dd/MM/yyyy", "pt-BR" )
+
+// Vigente = 'Termo Aceito' na Gestao_Prog-GPE (Status Atual). Mês/ano da adesão ainda não está no modelo.
+[Dev Adesão Status] =
+    SWITCH (
+        SELECTEDVALUE ( dim_rede[ds_status_termo] ),
+        "Termo Aceito", "Vigente",
+        "Revogado",     "Revogada",
+        "Não iniciado", "Não iniciada",
+        "Sem informação" )
+
+// 1 se a adesão está vigente. Use para o ícone/cor do card.
+// formato: 0
+[Dev Adesão Vigente] =
+    IF ( SELECTEDVALUE ( dim_rede[ds_status_termo] ) = "Termo Aceito", 1, 0 )
+
+// Último login de qualquer usuário da rede (secretaria ou escola).
+// formato: dd/MM/yyyy
+[Dev Último Acesso] =
+    CALCULATE ( MAX ( fato_gpe[dt_ultima_ocorrencia] ), REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos" )
+
+// formato: #,0
+[Dev Dias desde Último Acesso] =
+    VAR _ult = [Dev Último Acesso]
+    VAR _ref = [Dev Data Referência]
+    RETURN IF ( NOT ISBLANK ( _ult ), MAX ( 0, INT ( _ref - _ult ) ) )
+
+// 'hoje', 'há 1 dia', 'há N dias'.
+[Dev Último Acesso Texto] =
+    VAR _n = [Dev Dias desde Último Acesso]
+    RETURN
+        SWITCH ( TRUE (),
+            ISBLANK ( _n ), "Sem acesso registrado",
+            _n = 0, "hoje",
+            _n = 1, "há 1 dia",
+            "há " & FORMAT ( _n, "#,0", "pt-BR" ) & " dias" )
+
+// Logins acumulados de todos os usuários da rede (sem acessos antigos pré-log).
+// formato: #,0
+[Dev Acessos da Rede] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos" )
+
+[Dev Grau de Maturidade] =
+    SELECTEDVALUE ( dim_rede[Grau de Maturidade] )
+
+[Dev Diagnóstico IU Texto] =
+    VAR _iu = SELECTEDVALUE ( dim_rede[ds_classificacao_iu] )
+    RETURN "IU: " & IF ( ISBLANK ( _iu ), "sem classificação", SUBSTITUTE ( _iu, " - ", " – " ) )
+
+[Dev Cabeçalho Página 2] =
+    "Devolutiva da rede · Uso das funcionalidades · referência " & FORMAT ( [Dev Data Referência], "dd/MM/yyyy", "pt-BR" )
+
+// Pendente: não há base de população (IBGE) no modelo.
+[Dev Porte Texto] =
+    "Porte (IBGE): " & COALESCE(SELECTEDVALUE(dim_rede[porte_ibge]), "Porte: sem fonte de população")
+
+[Dev Adesão Ícone] =
+    IF ( [Dev Adesão Vigente] = 1, "✓", "✕" )
+
+[Dev Adesão Cor] =
+    IF ( [Dev Adesão Vigente] = 1, "#12923F", "#B8001F" )
+
+// ======================================================================
+// 2. Base cadastral
+// ======================================================================
+
+// Escolas não excluídas (GPE + migradas do SGP), todas as situações.
+// formato: #,0
+[Dev Escolas Cadastradas] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "escolas_cadastradas_total" ) + 0
+
+// Escolas não excluídas com situação 1 (dim_escola[fl_em_atividade]). Denominador de 'escolas com acesso' e universo de 'escolas que pedem atenção'. Mesma foto da fato_escola.
+// formato: #,0
+[Dev Escolas em Atividade] =
+    CALCULATE ( COUNTROWS ( dim_escola ), dim_escola[fl_em_atividade] = 1 ) + 0
+
+// formato: #,0
+[Dev Profissionais Cadastrados] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "profissionais_cadastrados_total" ) + 0
+
+// Respeita a segmentação de ano letivo.
+// formato: #,0
+[Dev Estudantes Cadastrados] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "estudantes_cadastrados_total", fato_rede_ano[cd_grupo] = "-" ) + 0
+
+// Respeita a segmentação de ano letivo.
+// formato: #,0
+[Dev Matrículas Ed. Infantil] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "matriculas_educacao_infantil", fato_rede_ano[cd_grupo] = "-" ) + 0
+
+// Respeita a segmentação de ano letivo.
+// formato: #,0
+[Dev Matrículas EF Anos Iniciais] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "matriculas_ef_anos_iniciais", fato_rede_ano[cd_grupo] = "-" ) + 0
+
+// Respeita a segmentação de ano letivo.
+// formato: #,0
+[Dev Matrículas EF Anos Finais] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "matriculas_ef_anos_finais", fato_rede_ano[cd_grupo] = "-" ) + 0
+
+// Respeita a segmentação de ano letivo.
+// formato: #,0
+[Dev Matrículas Total] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "matriculas_ativas", fato_rede_ano[cd_grupo] = "-" ) + 0
+
+// formato: #,0.00
+[Dev Matrículas por Estudante] =
+    DIVIDE ( [Dev Matrículas Total], [Dev Estudantes Cadastrados] )
+
+// formato: #,0
+[Dev Média Estudantes por Escola] =
+    DIVIDE ( [Dev Estudantes Cadastrados], [Dev Escolas Cadastradas] )
+
+// formato: #,0
+[Dev Média Profissionais por Escola] =
+    DIVIDE ( [Dev Profissionais Cadastrados], [Dev Escolas Cadastradas] )
+
+// Respeita a segmentação de ano letivo.
+// formato: #,0
+[Dev Estudantes Enturmados] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "estudantes_enturmados", fato_rede_ano[cd_grupo] = "-" ) + 0
+
+[Dev Enturmados Complemento] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    VAR _t = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "turmas_com_enturmados", fato_rede_ano[cd_grupo] = "-" ) + 0
+    RETURN "em " & FORMAT ( _t, "#,0", "pt-BR" ) & IF ( _t = 1, " turma", " turmas" )
+
+// Respeita a segmentação de ano letivo.
+// formato: #,0
+[Dev Calendários Escolares] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "calendarios_publicados", fato_rede_ano[cd_grupo] = "-" ) + 0
+
+// Quadros de horário criados (não excluídos).
+// formato: #,0
+[Dev Quadros de Horário] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "quadros_horarios_criados" ) + 0
+
+[Dev Quadros Complemento] =
+    VAR _d = CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "diarios_classe_configurados" ) + 0
+    RETURN "para " & FORMAT ( _d, "#,0", "pt-BR" ) & IF ( _d = 1, " diário configurado", " diários configurados" )
+
+// Pessoas (não vínculos) alocadas em turma × componente.
+// formato: #,0
+[Dev Docentes Alocados] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "docentes_alocados" ) + 0
+
+// ======================================================================
+// 2. Base cadastral\Tabela
+// ======================================================================
+
+// Coluna TOTAL da tabela da seção 2. Use com 'Dev Linhas Base'[no_linha] nas linhas.
+[Dev Base Total] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    VAR _l = SELECTEDVALUE ( 'Dev Linhas Base'[nu_ordem] )
+    VAR _cd = SELECTEDVALUE ( 'Dev Linhas Base'[cd_metrica] )
+    VAR _a = IF ( SELECTEDVALUE ( 'Dev Linhas Base'[fl_ano] ) = 1, _ano, 0 )
+    VAR _t =
+        CALCULATETABLE (
+            fato_rede_ano,
+            REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ),
+            fato_rede_ano[nu_ano_letivo] = _a, fato_rede_ano[cd_grupo] = "-",
+            fato_rede_ano[cd_metrica] IN { _cd, "matriculas_ativas", "estudantes_cadastrados_total" } )
+    VAR _mat = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "matriculas_ativas" ), fato_rede_ano[vl_acumulado] )
+    VAR _est = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "estudantes_cadastrados_total" ), fato_rede_ano[vl_acumulado] )
+    VAR _v =
+        SWITCH ( _l,
+            2, [Dev Escolas com Cadastro Atualizado],
+            9, DIVIDE ( _mat, _est ),
+            SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = _cd ), fato_rede_ano[vl_acumulado] ) )
+    RETURN
+        IF ( _l = 9,
+            IF ( ISBLANK ( _v ), "—", FORMAT ( _v, "#,0.00", "pt-BR" ) ),
+            IF ( ISBLANK ( _v ) || _v = 0, "—", FORMAT ( _v, "#,0", "pt-BR" ) ) )
+
+// Novos registros nos últimos 30 dias (linha 2: escolas com inclusão/edição na janela; linha 9: variação da razão).
+[Dev Base 30 dias] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    VAR _l = SELECTEDVALUE ( 'Dev Linhas Base'[nu_ordem] )
+    VAR _cd = SELECTEDVALUE ( 'Dev Linhas Base'[cd_metrica] )
+    VAR _a = IF ( SELECTEDVALUE ( 'Dev Linhas Base'[fl_ano] ) = 1, _ano, 0 )
+    VAR _t =
+        CALCULATETABLE (
+            fato_rede_ano,
+            REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ),
+            fato_rede_ano[nu_ano_letivo] = _a, fato_rede_ano[cd_grupo] = "-",
+            fato_rede_ano[cd_metrica] IN { _cd, "matriculas_ativas", "estudantes_cadastrados_total" } )
+    VAR _mat = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "matriculas_ativas" ), fato_rede_ano[vl_acumulado] )
+    VAR _est = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "estudantes_cadastrados_total" ), fato_rede_ano[vl_acumulado] )
+    VAR _novo_mat = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "matriculas_ativas" ), fato_rede_ano[vl_d30] )
+    VAR _novo_est = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "estudantes_cadastrados_total" ), fato_rede_ano[vl_d30] )
+    VAR _v =
+        SWITCH ( _l,
+            2, [Dev Escolas com Cadastro Atualizado 30d],
+            9, DIVIDE ( _mat, _est ) - DIVIDE ( _mat - _novo_mat, _est - _novo_est ),
+            SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = _cd ), fato_rede_ano[vl_d30] ) )
+    RETURN
+        SWITCH ( TRUE (),
+            ISBLANK ( _v ) || ROUND ( _v, 2 ) = 0, "—",
+            _l = 9, IF ( _v > 0, "▲ ", "▼ " ) & FORMAT ( ABS ( _v ), "#,0.00", "pt-BR" ),
+            _l = 2, FORMAT ( _v, "#,0", "pt-BR" ),
+            "▲ " & FORMAT ( _v, "#,0", "pt-BR" ) )
+
+// Novos registros nos últimos 90 dias (linha 2: escolas com inclusão/edição na janela; linha 9: variação da razão).
+[Dev Base 90 dias] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    VAR _l = SELECTEDVALUE ( 'Dev Linhas Base'[nu_ordem] )
+    VAR _cd = SELECTEDVALUE ( 'Dev Linhas Base'[cd_metrica] )
+    VAR _a = IF ( SELECTEDVALUE ( 'Dev Linhas Base'[fl_ano] ) = 1, _ano, 0 )
+    VAR _t =
+        CALCULATETABLE (
+            fato_rede_ano,
+            REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ),
+            fato_rede_ano[nu_ano_letivo] = _a, fato_rede_ano[cd_grupo] = "-",
+            fato_rede_ano[cd_metrica] IN { _cd, "matriculas_ativas", "estudantes_cadastrados_total" } )
+    VAR _mat = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "matriculas_ativas" ), fato_rede_ano[vl_acumulado] )
+    VAR _est = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "estudantes_cadastrados_total" ), fato_rede_ano[vl_acumulado] )
+    VAR _novo_mat = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "matriculas_ativas" ), fato_rede_ano[vl_d30] + fato_rede_ano[vl_d60] + fato_rede_ano[vl_d90] )
+    VAR _novo_est = SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = "estudantes_cadastrados_total" ), fato_rede_ano[vl_d30] + fato_rede_ano[vl_d60] + fato_rede_ano[vl_d90] )
+    VAR _v =
+        SWITCH ( _l,
+            2, [Dev Escolas com Cadastro Atualizado 90d],
+            9, DIVIDE ( _mat, _est ) - DIVIDE ( _mat - _novo_mat, _est - _novo_est ),
+            SUMX ( FILTER ( _t, fato_rede_ano[cd_metrica] = _cd ), fato_rede_ano[vl_d30] + fato_rede_ano[vl_d60] + fato_rede_ano[vl_d90] ) )
+    RETURN
+        SWITCH ( TRUE (),
+            ISBLANK ( _v ) || ROUND ( _v, 2 ) = 0, "—",
+            _l = 9, IF ( _v > 0, "▲ ", "▼ " ) & FORMAT ( ABS ( _v ), "#,0.00", "pt-BR" ),
+            _l = 2, FORMAT ( _v, "#,0", "pt-BR" ),
+            "▲ " & FORMAT ( _v, "#,0", "pt-BR" ) )
+
+// Cor da fonte das colunas de progressão (formatação condicional por valor do campo).
+[Dev Base Cor Progressão] =
+    VAR _t = [Dev Base 30 dias] & [Dev Base 90 dias]
+    RETURN IF ( CONTAINSSTRING ( _t, "▼" ), "#B8001F", "#12923F" )
+
+// ======================================================================
+// 3. Acessos
+// ======================================================================
+
+// Logins com perfil de secretaria vigente, perfis 6 a 13 (o fato_gpe usa 6 a 11).
+// formato: #,0
+[Dev Acessos Secretaria] =
+    CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[cd_grupo] = "sec_total" ) + 0
+
+// formato: 0.0%
+[Dev % Acessos Secretaria] =
+    DIVIDE ( [Dev Acessos Secretaria], [Dev Acessos da Rede] )
+
+[Dev % Acessos Secretaria Texto] =
+    FORMAT ( [Dev % Acessos Secretaria], "0.0%", "pt-BR" ) & " dos acessos da rede"
+
+// Perfil de secretaria (6 a 13, um a um) com menos logins acumulados, entre os perfis com ≥1 profissional cadastrado.
+[Dev Perfil Menor Uso] =
+    VAR _g =
+        FILTER (
+            ADDCOLUMNS (
+                CALCULATETABLE ( VALUES ( dim_grupo_acesso[cd_grupo] ), dim_grupo_acesso[ds_nivel] = "Secretaria", dim_grupo_acesso[fl_individual] = 1 ),
+                "@cad", CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), fato_rede_ano[cd_metrica] = "profissionais_cadastrados", fato_rede_ano[nu_ano_letivo] = 0, REMOVEFILTERS ( dim_ano_letivo ) ),
+                "@ac", CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[nu_ano_letivo] = 0, REMOVEFILTERS ( dim_ano_letivo ) ) + 0,
+                "@prof", CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), fato_rede_ano[cd_metrica] = "profissionais_com_acesso", fato_rede_ano[nu_ano_letivo] = 0, REMOVEFILTERS ( dim_ano_letivo ) ) + 0,
+                "@ord", CALCULATE ( MAX ( dim_grupo_acesso[nu_ordem] ) ),
+                "@nome", CALCULATE ( MAX ( dim_grupo_acesso[no_grupo] ) ) ),
+            [@cad] > 0 )
+    VAR _min = TOPN ( 1, _g, [@ac], ASC, [@ord], ASC )
+    RETURN IF ( ISEMPTY ( _g ), "Sem perfis de secretaria cadastrados", MAXX ( _min, [@nome] ) )
+
+// formato: #,0
+[Dev Perfil Menor Uso Acessos] =
+    VAR _g =
+        FILTER (
+            ADDCOLUMNS (
+                CALCULATETABLE ( VALUES ( dim_grupo_acesso[cd_grupo] ), dim_grupo_acesso[ds_nivel] = "Secretaria", dim_grupo_acesso[fl_individual] = 1 ),
+                "@cad", CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), fato_rede_ano[cd_metrica] = "profissionais_cadastrados", fato_rede_ano[nu_ano_letivo] = 0, REMOVEFILTERS ( dim_ano_letivo ) ),
+                "@ac", CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[nu_ano_letivo] = 0, REMOVEFILTERS ( dim_ano_letivo ) ) + 0,
+                "@ord", CALCULATE ( MAX ( dim_grupo_acesso[nu_ordem] ) ) ),
+            [@cad] > 0 )
+    VAR _min = TOPN ( 1, _g, [@ac], ASC, [@ord], ASC )
+    RETURN MAXX ( _min, [@ac] )
+
+[Dev Perfil Menor Uso Texto] =
+    VAR _g =
+        FILTER (
+            ADDCOLUMNS (
+                CALCULATETABLE ( VALUES ( dim_grupo_acesso[cd_grupo] ), dim_grupo_acesso[ds_nivel] = "Secretaria", dim_grupo_acesso[fl_individual] = 1 ),
+                "@cad", CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), fato_rede_ano[cd_metrica] = "profissionais_cadastrados", fato_rede_ano[nu_ano_letivo] = 0, REMOVEFILTERS ( dim_ano_letivo ) ),
+                "@ac", CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[nu_ano_letivo] = 0, REMOVEFILTERS ( dim_ano_letivo ) ) + 0,
+                "@prof", CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), fato_rede_ano[cd_metrica] = "profissionais_com_acesso", fato_rede_ano[nu_ano_letivo] = 0, REMOVEFILTERS ( dim_ano_letivo ) ) + 0,
+                "@ord", CALCULATE ( MAX ( dim_grupo_acesso[nu_ordem] ) ) ),
+            [@cad] > 0 )
+    VAR _min = TOPN ( 1, _g, [@ac], ASC, [@ord], ASC )
+    VAR _a = MAXX ( _min, [@ac] )
+    VAR _p = MAXX ( _min, [@prof] )
+    RETURN
+        FORMAT ( _a, "#,0", "pt-BR" ) & IF ( _a = 1, " acesso acumulado", " acessos acumulados" )
+            & UNICHAR ( 10 ) & "realizados por " & FORMAT ( _p, "#,0", "pt-BR" ) & IF ( _p = 1, " profissional", " profissionais distintos" )
+
+// Gráfico: eixo dim_grupo_acesso[no_rotulo] (filtro ds_nivel = Secretaria e fl_individual = 1), legenda 'Dev Períodos'[no_periodo].
+// formato: #,0
+[Dev Acessos Perfil (Período)] =
+    VAR _col = SELECTEDVALUE ( 'Dev Períodos'[nu_ordem], 3 )
+    RETURN
+        CALCULATE (
+            SWITCH ( _col, 1, SUM ( fato_rede_ano[vl_d90] ), 2, SUM ( fato_rede_ano[vl_d60] ), 3, SUM ( fato_rede_ano[vl_d30] ) ),
+            REMOVEFILTERS ( dim_ano_letivo ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "acessos" ) + 0
+
+// ======================================================================
+// 4. Integração
+// ======================================================================
+
+// formato: #,0
+[Dev Integração Cadastrados] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_cadastrados" ) + 0
+
+// formato: #,0
+[Dev Integração Atualizados] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_atualizados" ) + 0
+
+// formato: #,0
+[Dev Integração Com Erro] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_registros_com_erro" ) + 0
+
+// Cadastrados + atualizados + com erro (sem ignorados: o modelo não traz qt_ignorados).
+// formato: #,0
+[Dev Integração Processados] =
+    [Dev Integração Cadastrados] + [Dev Integração Atualizados] + [Dev Integração Com Erro]
+
+// formato: 0.0%
+[Dev % Integração Cadastrados] =
+    DIVIDE ( [Dev Integração Cadastrados], [Dev Integração Processados] )
+
+// formato: 0.0%
+[Dev % Integração Atualizados] =
+    DIVIDE ( [Dev Integração Atualizados], [Dev Integração Processados] )
+
+// formato: 0.0%
+[Dev % Integração Com Erro] =
+    DIVIDE ( [Dev Integração Com Erro], [Dev Integração Processados] )
+
+// (cadastrados + atualizados) ÷ processados. Igual a [Taxa Sucesso Integração].
+// formato: 0.0%
+[Dev Integração Taxa Sucesso] =
+    DIVIDE ( [Dev Integração Cadastrados] + [Dev Integração Atualizados], [Dev Integração Processados] )
+
+// Formatação condicional (valor do campo): ≤50% vermelho, até 70% amarelo, >70% verde.
+[Dev Integração Cor Taxa] =
+    VAR _t = [Dev Integração Taxa Sucesso]
+    RETURN
+        SWITCH ( TRUE (),
+            ISBLANK ( _t ), "#9AA0A6",
+            _t <= 0.5, "#B8001F",
+            _t <= 0.7, "#FFB606",
+            "#2EB34A" )
+
+// formato: dd/MM/yyyy
+[Dev Integração Último Envio] =
+    CALCULATE ( MAX ( fato_gpe[dt_ultima_ocorrencia] ), REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "integracao_envios" )
+
+// Mesmo dado do Boletim Geral (estudantes migrados do SGP), filtrado para a rede.
+// formato: #,0
+[Dev Estudantes Cadastrados via Integração] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "estudantes_cadastrados_sgp" ) + 0
+
+// Mesmo dado do Boletim Geral (profissionais migrados do SGP), filtrado para a rede.
+// formato: #,0
+[Dev Profissionais Cadastrados via Integração] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "profissionais_cadastrados_sgp" ) + 0
+
+// ======================================================================
+// 5. Escola e docentes
+// ======================================================================
+
+// formato: #,0
+[Dev Acessos Diretores e Vices] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_diretor_vice" ) + 0
+
+// formato: #,0
+[Dev Acessos Docentes] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_docente" ) + 0
+
+// formato: #,0
+[Dev Acessos Sec. Escolares] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_sec_escolar" ) + 0
+
+// formato: #,0
+[Dev Acessos Monitores] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_monitor" ) + 0
+
+// formato: #,0
+[Dev Acessos Coord. Pedagógicos] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_metrica ), dim_metrica[cd_metrica] = "acessos_coord_pedagogico" ) + 0
+
+[Dev Frequências Complemento] =
+    VAR _m = [Dev Matrículas com Frequência]
+    RETURN "para " & FORMAT ( _m, "#,0", "pt-BR" ) & IF ( _m = 1, " matrícula", " matrículas" )
+
+// formato: 0.0%
+[Dev % Estudantes com Frequência] =
+    DIVIDE ( [Dev Estudantes com Frequência], [Dev Estudantes Cadastrados] )
+
+// formato: 0.0%
+[Dev % Estudantes com Desempenho] =
+    DIVIDE ( [Dev Estudantes com Desempenho], [Dev Estudantes Cadastrados] )
+
+// ======================================================================
+// 5. Escola e docentes\Docentes
+// ======================================================================
+
+// Profissionais com vínculo ativo de função docente (1, 5, 8).
+// formato: #,0
+[Dev Docentes Cadastrados] =
+    CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "docentes_cadastrados", fato_rede_ano[cd_grupo] = "-" ) + 0
+
+// Docentes do universo autores de ≥1 registro de frequência nos últimos 30 dias.
+// formato: #,0
+[Dev Docentes Registrando Frequência] =
+    CALCULATE ( SUM ( fato_rede_ano[vl_d30] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "docentes_com_frequencia", fato_rede_ano[cd_grupo] = "-" ) + 0
+
+// Docentes do universo alocados em turma × componente com ≥1 lançamento de desempenho nos últimos 30 dias (o banco não guarda o autor do lançamento).
+// formato: #,0
+[Dev Docentes Registrando Desempenho] =
+    CALCULATE ( SUM ( fato_rede_ano[vl_d30] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "docentes_com_desempenho", fato_rede_ano[cd_grupo] = "-" ) + 0
+
+// formato: 0.0%
+[Dev % Docentes Frequência] =
+    DIVIDE ( [Dev Docentes Registrando Frequência], [Dev Docentes Cadastrados] )
+
+// formato: 0.0%
+[Dev % Docentes Desempenho] =
+    DIVIDE ( [Dev Docentes Registrando Desempenho], [Dev Docentes Cadastrados] )
+
+// formato: 0.0%
+[Dev % Docentes Frequência Complemento] =
+    1 - COALESCE ( [Dev % Docentes Frequência], 0 )
+
+// formato: 0.0%
+[Dev % Docentes Desempenho Complemento] =
+    1 - COALESCE ( [Dev % Docentes Desempenho], 0 )
+
+[Dev % Docentes Frequência Texto] =
+    FORMAT ( COALESCE ( [Dev % Docentes Frequência], 0 ), "0.0%", "pt-BR" ) & " dos docentes"
+
+[Dev % Docentes Desempenho Texto] =
+    FORMAT ( COALESCE ( [Dev % Docentes Desempenho], 0 ), "0.0%", "pt-BR" ) & " dos docentes"
+
+// ======================================================================
+// 5. Escola e docentes\Frequências
+// ======================================================================
+
+// Registros de frequência (mono + poli) no recorte de ano letivo.
+// formato: #,0
+[Dev Frequências Informadas] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "frequencias_enviadas", fato_rede_ano[cd_grupo] = "-" ) + 0
+
+// formato: #,0
+[Dev Matrículas com Frequência] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "matriculas_com_frequencia_enviada", fato_rede_ano[cd_grupo] = "-" ) + 0
+
+// formato: #,0
+[Dev Estudantes com Frequência] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "estudantes_com_frequencia_enviada", fato_rede_ano[cd_grupo] = "-" ) + 0
+
+// Estudantes com ≥1 nota, conceito ou diagnóstico lançado.
+// formato: #,0
+[Dev Estudantes com Desempenho] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "estudantes_com_desempenho_lancado", fato_rede_ano[cd_grupo] = "-" ) + 0
+
+// Turmas com st_docente_polivalente = false (frequência por componente).
+// formato: #,0
+[Dev Frequências Monovalentes] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "frequencias_monovalentes", fato_rede_ano[cd_grupo] = "-" ) + 0
+
+// Turmas polivalentes e de Ed. Infantil (frequência por dia).
+// formato: #,0
+[Dev Frequências Polivalentes] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "frequencias_polivalentes", fato_rede_ano[cd_grupo] = "-" ) + 0
+
+// formato: 0.0%
+[Dev % Frequências Monovalentes] =
+    DIVIDE ( [Dev Frequências Monovalentes], [Dev Frequências Informadas] )
+
+// formato: 0.0%
+[Dev % Frequências Polivalentes] =
+    DIVIDE ( [Dev Frequências Polivalentes], [Dev Frequências Informadas] )
+
+// Média, entre as matrículas com frequência, de dias distintos com registro.
+// formato: #,0
+[Dev Dias com Frequência por Matrícula] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN DIVIDE ( CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "soma_dias_frequencia_matricula", fato_rede_ano[cd_grupo] = "-" ), CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "matriculas_com_frequencia_enviada", fato_rede_ano[cd_grupo] = "-" ) )
+
+// Frequências monovalentes ÷ matrículas com ≥1 frequência por componente.
+// formato: #,0
+[Dev Frequências de Componentes por Matrícula] =
+    VAR _ano = IF ( HASONEVALUE ( dim_ano_letivo[nu_ano_letivo] ) && SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ) > 0, SELECTEDVALUE ( dim_ano_letivo[nu_ano_letivo] ), 0 )
+    RETURN DIVIDE ( CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "frequencias_monovalentes", fato_rede_ano[cd_grupo] = "-" ), CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = _ano, fato_rede_ano[cd_metrica] = "matriculas_com_frequencia_mono", fato_rede_ano[cd_grupo] = "-" ) )
+
+// ======================================================================
+// 5. Escola e docentes\Perfis
+// ======================================================================
+
+// formato: #,0
+[Dev Cadastrados Diretores] =
+    CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_cadastrados", fato_rede_ano[cd_grupo] = "esc_diretor_vice" ) + 0
+
+// Logins acumulados do grupo e profissionais distintos que fizeram esses logins.
+[Dev Acessos Diretores Texto] =
+    VAR _a = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[cd_grupo] = "esc_diretor_vice" ) + 0
+    VAR _p = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_com_acesso", fato_rede_ano[cd_grupo] = "esc_diretor_vice" ) + 0
+    RETURN FORMAT ( _a, "#,0", "pt-BR" ) & IF ( _a = 1, " ACESSO", " ACESSOS" ) & UNICHAR ( 10 ) & "DE " & FORMAT ( _p, "#,0", "pt-BR" ) & " DIRETORES"
+
+// formato: #,0
+[Dev Cadastrados Docentes] =
+    CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_cadastrados", fato_rede_ano[cd_grupo] = "esc_docente" ) + 0
+
+// Logins acumulados do grupo e profissionais distintos que fizeram esses logins.
+[Dev Acessos Docentes Texto] =
+    VAR _a = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[cd_grupo] = "esc_docente" ) + 0
+    VAR _p = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_com_acesso", fato_rede_ano[cd_grupo] = "esc_docente" ) + 0
+    RETURN FORMAT ( _a, "#,0", "pt-BR" ) & IF ( _a = 1, " ACESSO", " ACESSOS" ) & UNICHAR ( 10 ) & "DE " & FORMAT ( _p, "#,0", "pt-BR" ) & " DOCENTES"
+
+// formato: #,0
+[Dev Cadastrados Sec. Escolares] =
+    CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_cadastrados", fato_rede_ano[cd_grupo] = "esc_sec_escolar" ) + 0
+
+// Logins acumulados do grupo e profissionais distintos que fizeram esses logins.
+[Dev Acessos Sec. Escolares Texto] =
+    VAR _a = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[cd_grupo] = "esc_sec_escolar" ) + 0
+    VAR _p = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_com_acesso", fato_rede_ano[cd_grupo] = "esc_sec_escolar" ) + 0
+    RETURN FORMAT ( _a, "#,0", "pt-BR" ) & IF ( _a = 1, " ACESSO", " ACESSOS" ) & UNICHAR ( 10 ) & "DE " & FORMAT ( _p, "#,0", "pt-BR" ) & " SECRETÁRIOS"
+
+// formato: #,0
+[Dev Cadastrados Monitores] =
+    CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_cadastrados", fato_rede_ano[cd_grupo] = "esc_monitor" ) + 0
+
+// Logins acumulados do grupo e profissionais distintos que fizeram esses logins.
+[Dev Acessos Monitores Texto] =
+    VAR _a = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[cd_grupo] = "esc_monitor" ) + 0
+    VAR _p = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_com_acesso", fato_rede_ano[cd_grupo] = "esc_monitor" ) + 0
+    RETURN FORMAT ( _a, "#,0", "pt-BR" ) & IF ( _a = 1, " ACESSO", " ACESSOS" ) & UNICHAR ( 10 ) & "DE " & FORMAT ( _p, "#,0", "pt-BR" ) & " MONITORES"
+
+// formato: #,0
+[Dev Cadastrados Coord. Pedagógicos] =
+    CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_cadastrados", fato_rede_ano[cd_grupo] = "esc_coord_pedagogico" ) + 0
+
+// Logins acumulados do grupo e profissionais distintos que fizeram esses logins.
+[Dev Acessos Coord. Pedagógicos Texto] =
+    VAR _a = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "acessos", fato_rede_ano[cd_grupo] = "esc_coord_pedagogico" ) + 0
+    VAR _p = CALCULATE ( SUM ( fato_rede_ano[vl_acumulado] ), REMOVEFILTERS ( dim_ano_letivo ), REMOVEFILTERS ( dim_grupo_acesso ), fato_rede_ano[nu_ano_letivo] = 0, fato_rede_ano[cd_metrica] = "profissionais_com_acesso", fato_rede_ano[cd_grupo] = "esc_coord_pedagogico" ) + 0
+    RETURN FORMAT ( _a, "#,0", "pt-BR" ) & IF ( _a = 1, " ACESSO", " ACESSOS" ) & UNICHAR ( 10 ) & "DE " & FORMAT ( _p, "#,0", "pt-BR" ) & " COORDENADORES"
+
+// ======================================================================
+// 6. Escolas\Acesso por período
+// ======================================================================
+
+// Escolas em atividade com ≥1 login de usuário da escola nos últimos 30 dias (fato_escola vl_d30).
+// formato: #,0
+[Dev Escolas com Acesso D-30] =
+    CALCULATE ( DISTINCTCOUNT ( fato_escola[co_escola] ), fato_escola[cd_metrica] = "acessos_escola", fato_escola[vl_d30] > 0, dim_escola[fl_em_atividade] = 1 ) + 0
+
+// Janela de 60 a 30 dias antes da referência (vl_d60).
+// formato: #,0
+[Dev Escolas com Acesso D-60] =
+    CALCULATE ( DISTINCTCOUNT ( fato_escola[co_escola] ), fato_escola[cd_metrica] = "acessos_escola", fato_escola[vl_d60] > 0, dim_escola[fl_em_atividade] = 1 ) + 0
+
+// Janela de 90 a 60 dias antes da referência (vl_d90).
+// formato: #,0
+[Dev Escolas com Acesso D-90] =
+    CALCULATE ( DISTINCTCOUNT ( fato_escola[co_escola] ), fato_escola[cd_metrica] = "acessos_escola", fato_escola[vl_d90] > 0, dim_escola[fl_em_atividade] = 1 ) + 0
+
+// Use com 'Dev Períodos'[no_periodo] no eixo. Sem período no contexto, devolve D-30.
+// formato: #,0
+[Dev Escolas com Acesso (Período)] =
+    SWITCH ( SELECTEDVALUE ( 'Dev Períodos'[nu_ordem], 3 ),
+        1, [Dev Escolas com Acesso D-90],
+        2, [Dev Escolas com Acesso D-60],
+        3, [Dev Escolas com Acesso D-30] )
+
+// formato: 0.0%
+[Dev % Escolas com Acesso (Período)] =
+    DIVIDE ( [Dev Escolas com Acesso (Período)], [Dev Escolas em Atividade] )
+
+// 'de N' ao lado do número grande do card.
+[Dev Escolas com Acesso Complemento] =
+    "(de " & FORMAT ( [Dev Escolas em Atividade], "#,0", "pt-BR" ) & ")"
+
+// Datas da janela (ex.: 27/08 a 25/09) para rótulo ou dica de ferramenta.
+[Dev Período Datas] =
+    VAR _ref = [Dev Data Referência] + 1
+    VAR _n = SELECTEDVALUE ( 'Dev Períodos'[nu_ordem], 3 )
+    VAR _fim = _ref - 30 * ( 3 - _n ) - 1
+    VAR _ini = _ref - 30 * ( 4 - _n )
+    RETURN FORMAT ( _ini, "dd/MM", "pt-BR" ) & " a " & FORMAT ( _fim, "dd/MM", "pt-BR" )
+
+// ======================================================================
+// 6. Escolas\Cadastro atualizado
+// ======================================================================
+
+// Escolas não excluídas com ≥1 inclusão/edição no GPE (matrícula, estudante, vínculo, turma) desde o início do histórico (22/12/2025).
+// formato: #,0
+[Dev Escolas com Cadastro Atualizado] =
+    CALCULATE ( DISTINCTCOUNT ( fato_escola[co_escola] ), fato_escola[cd_metrica] = "cadastro_atualizado", dim_escola[fl_escola_excluida] = 0 ) + 0
+
+// formato: #,0
+[Dev Escolas com Cadastro Atualizado 30d] =
+    CALCULATE ( DISTINCTCOUNT ( fato_escola[co_escola] ), fato_escola[cd_metrica] = "cadastro_atualizado", fato_escola[vl_d30] > 0, dim_escola[fl_escola_excluida] = 0 ) + 0
+
+// formato: #,0
+[Dev Escolas com Cadastro Atualizado 90d] =
+    CALCULATE (
+        DISTINCTCOUNT ( fato_escola[co_escola] ),
+        fato_escola[cd_metrica] = "cadastro_atualizado",
+        FILTER ( fato_escola, fato_escola[vl_d30] + fato_escola[vl_d60] + fato_escola[vl_d90] > 0 ),
+        dim_escola[fl_escola_excluida] = 0 ) + 0
+
+// ======================================================================
+// 6. Escolas\Heavy users
+// ======================================================================
+
+// Registros de frequência nos últimos 30 dias.
+// formato: #,0
+[Dev Frequências 30d (Escola)] =
+    CALCULATE ( SUM ( fato_escola[vl_d30] ), fato_escola[cd_metrica] = "frequencias_enviadas" )
+
+// Blocos de 7 dias com ≥1 registro de frequência nos últimos 28 dias (0 a 4). Use por escola.
+// formato: 0
+[Dev Semanas com Frequência (Escola)] =
+    CALCULATE ( MAX ( fato_escola[nu_semanas_d28] ), fato_escola[cd_metrica] = "frequencias_enviadas" ) + 0
+
+// Por escola: registros de frequência nos últimos 30 dias, só se a escola enviou em todas as 4 semanas. Tabela: linhas dim_escola[no_escola], filtro Top N 10 por esta medida.
+// formato: #,0
+[Dev Heavy User Registros] =
+    IF ( [Dev Semanas com Frequência (Escola)] = 4, [Dev Frequências 30d (Escola)] )
+
+// Quantas escolas da rede são heavy users (para título ou estado vazio).
+// formato: #,0
+[Dev Heavy Users Qtde] =
+    COUNTROWS ( FILTER ( VALUES ( dim_escola[co_escola] ), [Dev Semanas com Frequência (Escola)] = 4 ) ) + 0
+
+// ======================================================================
+// 6. Escolas\Pedem atenção
+// ======================================================================
+
+// formato: #,0
+[Dev Acessos 30d (Escola)] =
+    CALCULATE ( SUM ( fato_escola[vl_d30] ), fato_escola[cd_metrica] = "acessos_escola" ) + 0
+
+// formato: dd/MM/yyyy
+[Dev Último Acesso (Escola)] =
+    CALCULATE ( MAX ( fato_escola[dt_ultima_ocorrencia] ), fato_escola[cd_metrica] = "acessos_escola" )
+
+[Dev Último Acesso (Escola) Texto] =
+    VAR _u = [Dev Último Acesso (Escola)]
+    RETURN IF ( ISBLANK ( _u ), "Nunca acessou", FORMAT ( _u, "dd/MM/yyyy", "pt-BR" ) )
+
+// Por escola: só para escola em atividade sem login nos últimos 30 dias. Dias desde o último login (99999 = nunca acessou). Tabela: linhas dim_escola[no_escola], filtro Top N 10 por esta medida (decrescente).
+// formato: #,0
+[Dev Atenção Dias sem Acesso] =
+    IF (
+        HASONEVALUE ( dim_escola[co_escola] )
+            && SELECTEDVALUE ( dim_escola[fl_em_atividade] ) = 1
+            && [Dev Acessos 30d (Escola)] = 0,
+        VAR _u = [Dev Último Acesso (Escola)]
+        RETURN IF ( ISBLANK ( _u ), 99999, INT ( [Dev Data Referência] - _u ) ) )
+
+// formato: #,0
+[Dev Escolas que Pedem Atenção Qtde] =
+    COUNTROWS (
+        FILTER (
+            CALCULATETABLE ( VALUES ( dim_escola[co_escola] ), dim_escola[fl_em_atividade] = 1 ),
+            [Dev Acessos 30d (Escola)] = 0 ) ) + 0
+
+// ======================================================================
+// Tabela calculada
+// ======================================================================
+
+'Medidas - Boletim Redes' =
+    ROW ( "x", 0 )

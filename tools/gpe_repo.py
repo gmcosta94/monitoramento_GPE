@@ -2,26 +2,26 @@
 """Ferramenta do repositório GPE. Só biblioteca padrão (Python 3.9+).
 
 Comandos
-  importar --origem PASTA   copia os TMDL dos .pbip para powerbi/ (trocando host, planilhas e workspace por
+  importar --origem PASTA   copia os TMDL dos .pbip para <produto>/tmdl/ (trocando host, planilhas e workspace por
                             marcadores) e roda `gerar`. PASTA = a que contém "Modelo de Dados Unificado - GPE" etc.
-  gerar                     recria sql/modelo, powerquery, dax e os dicionários a partir de powerbi/
+  gerar                     recria sql/, powerquery/ e dax/ de cada produto, e os dicionários, a partir de <produto>/tmdl/
   verificar                 confere se os arquivos gerados estão em dia, se o SQL remonta o M original,
                             se toda métrica tem regra documentada e se não há segredo no repositório
   montar TABELA             imprime o M completo da tabela, com o SQL dentro e os parâmetros reais, pronto para o
                             Editor Avançado do Power Query (precisa de config/parametros.local.json)
 
-powerbi/ é a fonte. Não edite à mão o que está em powerquery/, dax/ e docs/dicionario-*.md.
+Produtos: modelo-unificado, boletim-gpe, grids-gpe e boletim-redes. Em cada um, tmdl/ é a fonte. Não edite à mão
+o que está em sql/ (*.sql), powerquery/, dax/ e modelo-unificado/dicionario-*.md.
 Para mudar um SQL: edite no modelo, salve o .pbip e rode `importar`.
 """
 import argparse, csv, json, re, sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-PBI = RAIZ / "powerbi"
 LOCAL = RAIZ / "config" / "parametros.local.json"
 EXEMPLO = RAIZ / "config" / "parametros.exemplo.json"
 
-# pasta em powerbi/ -> (pasta .SemanticModel dentro de --origem, arquivos a versionar)
+# produto (pasta na raiz) -> (pasta .SemanticModel dentro de --origem, arquivos a versionar)
 MODELOS = {
     "modelo-unificado": ("Modelo de Dados Unificado - GPE/[GPE] Modelo de Dados Unificado.SemanticModel", None),
     "boletim-gpe": ("Boletim GPE/[GPE] Boletim GPE - Backup.SemanticModel",
@@ -161,7 +161,7 @@ def codificar(sql):
     return '"' + sql.replace('"', '""').replace("\t", "#(tab)").replace("\n", "#(lf)") + '"'
 
 
-def separar(tab, m, pasta="sql/modelo"):
+def separar(tab, m, pasta="modelo-unificado/sql"):
     """M com «caminho.sql» no lugar do SQL, e {caminho: sql}."""
     arqs, out, pos = {}, "", 0
     for etapa, a, b in sqls(m):
@@ -229,26 +229,26 @@ def metricas(t):
 
 
 def regras():
-    with open(RAIZ / "dicionario" / "metricas_regras.csv", encoding="utf-8", newline="") as f:
+    with open(RAIZ / "modelo-unificado" / "metricas_regras.csv", encoding="utf-8", newline="") as f:
         return list(csv.DictReader(f, delimiter=";"))
 
 
 def gerar():
-    """{caminho relativo: conteúdo} de tudo que é derivado de powerbi/."""
+    """{caminho relativo: conteúdo} de tudo que é derivado de <produto>/tmdl/."""
     out, tabs = {}, {}
     for mod in MODELOS:
-        d = PBI / mod
+        d = RAIZ / mod / "tmdl"
         for f in sorted((d / "tables").glob("*.tmdl")):
             t = tabela(ler(f))
             tabs[(mod, t["nome"])] = t
             org = f.relative_to(RAIZ).as_posix()
             if t["tipo"] == "m" and not t["medidas"]:
-                m, arqs = separar(t["nome"], t["fonte"], "sql/modelo" if mod == "modelo-unificado" else f"sql/relatorios/{mod}")
-                out[f"powerquery/{mod}/{slug(t['nome'])}.m"] = cab("//", org) + m + "\n"
+                m, arqs = separar(t["nome"], t["fonte"], f"{mod}/sql")
+                out[f"{mod}/powerquery/{slug(t['nome'])}.m"] = cab("//", org) + m + "\n"
                 for a, s in arqs.items():
                     out[a] = s.rstrip("\n") + "\n"
             if t["medidas"] or t["tipo"] == "calculated" or any(c["expr"] for c in t["colunas"]):
-                out[f"dax/{mod}/{slug(t['nome'])}.dax"] = dax(t, org)
+                out[f"{mod}/dax/{slug(t['nome'])}.dax"] = dax(t, org)
         ex = d / "expressions.tmdl"
         if ex.exists():
             L, i = ler(ex).split("\n"), 0
@@ -256,39 +256,39 @@ def gerar():
                 m = re.match(r"expression ('(?:[^']|'')+'|\S+)\s*=(.*)$", L[i])
                 if m:
                     e, i = bloco(L, i, m[2], 2)
-                    e, arqs = separar(nome(m[1]), e, f"sql/relatorios/{mod}")
-                    out[f"powerquery/{mod}/{slug(nome(m[1]))}.m"] = cab("//", ex.relative_to(RAIZ).as_posix()) + e + "\n"
+                    e, arqs = separar(nome(m[1]), e, f"{mod}/sql")
+                    out[f"{mod}/powerquery/{slug(nome(m[1]))}.m"] = cab("//", ex.relative_to(RAIZ).as_posix()) + e + "\n"
                     for a, s in arqs.items():
                         out[a] = s.rstrip("\n") + "\n"
                     continue
                 i += 1
     # ---- dicionário de tabelas
     o = ["<!-- GERADO por tools/gpe_repo.py. Não edite aqui. -->", "# Dicionário de tabelas", "",
-         "Tabelas do modelo unificado, como estão em `powerbi/modelo-unificado/`. As regras de cada métrica estão no [dicionário de métricas](dicionario-metricas.md).", ""]
+         "Tabelas do modelo unificado, como estão em [`tmdl/`](tmdl/). As regras de cada métrica estão no [dicionário de métricas](dicionario-metricas.md).", ""]
     for (mod, n), t in tabs.items():
         if mod != "modelo-unificado" or n.startswith("Medidas"):
             continue
         o += [f"## `{n}`" + (" (oculta)" if t["oculta"] else ""), ""]
         if t["desc"]:
             o += [t["desc"], ""]
-        o += [f"Consulta: [`powerquery/{mod}/{slug(n)}.m`](../powerquery/{mod}/{slug(n)}.m)", "",
+        o += [f"Consulta: [`powerquery/{slug(n)}.m`](powerquery/{slug(n)}.m)", "",
               "| Coluna | Tipo | Observação |", "|---|---|---|"]
         for c in t["colunas"]:
             ob = [x for x in ("calculada" if c["expr"] else "", "oculta" if "isHidden" in c["props"] else "", c["desc"]) if x]
             o.append(f"| `{c['nome']}` | {c['props'].get('dataType', 'DAX')} | {'; '.join(ob)} |")
         o.append("")
-    rel = ler(PBI / "modelo-unificado" / "relationships.tmdl")
+    rel = ler(RAIZ / "modelo-unificado/tmdl/relationships.tmdl")
     o += ["## Relacionamentos", "", "Todos ativos, muitos para um, filtro em direção única (da dimensão para o fato).", "", "| De (muitos) | Para (um) |", "|---|---|"]
     o += [f"| `{a}` | `{b}` |" for a, b in re.findall(r"fromColumn: (\S+)\n\ttoColumn: (\S+)", rel)]
-    out["docs/dicionario-tabelas.md"] = "\n".join(o) + "\n"
+    out["modelo-unificado/dicionario-tabelas.md"] = "\n".join(o) + "\n"
     # ---- dicionário de métricas
     R = regras()
     por = {r["cd_metrica"]: r for r in R if r["tabela"] == "fato_gpe"}
-    o = ["<!-- GERADO por tools/gpe_repo.py. Regras: dicionario/metricas_regras.csv. Não edite aqui. -->", "# Dicionário de métricas", "",
-         "Uma linha por `cd_metrica`. Nome, grupo e ordem vêm da `dim_metrica`; a regra vem de [`dicionario/metricas_regras.csv`](../dicionario/metricas_regras.csv), escrita a partir do SQL.", "",
+    o = ["<!-- GERADO por tools/gpe_repo.py. Regras: metricas_regras.csv. Não edite aqui. -->", "# Dicionário de métricas", "",
+         "Uma linha por `cd_metrica`. Nome, grupo e ordem vêm da `dim_metrica`; a regra vem de [`metricas_regras.csv`](metricas_regras.csv), escrita a partir do SQL.", "",
          "- **Semana**: a data que decide se o registro entra no \"+N\" dos últimos 7 dias. \"—\" = métrica de estado, sem número semanal.",
          "- **Usada em**: B = Boletim GPE, G = Grids GPE, R = Boletim Redes (levantado nos visuais em 21/12/2026). Vazio = disponível no modelo, sem visual hoje.",
-         "- **Grau**: marca usada no cálculo do [grau de maturidade](regras-de-negocio.md#8-grau-de-maturidade-g1-a-g7).", ""]
+         "- **Grau**: marca usada no cálculo do [grau de maturidade](../docs/regras-de-negocio.md#8-grau-de-maturidade-g1-a-g7).", ""]
     grupo = None
     for m in sorted(metricas(tabs[("modelo-unificado", "dim_metrica")]), key=lambda x: int(x["nu_ordem"])):
         if m["ds_grupo"] != grupo:
@@ -302,7 +302,7 @@ def gerar():
         o += [f"| `{r['cd_metrica']}` | {r['o_que_conta']} | {r['fonte']} | {r['data_semana']} | {r['observacao']} |" for r in R if r["tabela"] == tb]
         o.append("")
     txt = "\n".join(o)
-    out["docs/dicionario-metricas.md"] = re.sub(r"(\|)\n(## )", r"\1\n\n\2", txt).rstrip() + "\n"
+    out["modelo-unificado/dicionario-metricas.md"] = re.sub(r"(\|)\n(## )", r"\1\n\n\2", txt).rstrip() + "\n"
     return out
 
 
@@ -335,7 +335,7 @@ def cmd_importar(a):
             for de, para in trocas.items():  # nomes de pessoas em comentários
                 t = t.replace(de, para)
             # nomes de arquivo sem acento nem espaço: evitam problema entre Windows, Mac e Git
-            dst = PBI / mod / ("tables/" + slug(f.stem) + ".tmdl" if f.parent.name == "tables" else f.name)
+            dst = RAIZ / mod / "tmdl" / ("tables/" + slug(f.stem) + ".tmdl" if f.parent.name == "tables" else f.name)
             dst.parent.mkdir(parents=True, exist_ok=True)
             dst.write_text(t, encoding="utf-8", newline="\n")
     cmd_gerar(a)
@@ -357,7 +357,7 @@ def cmd_verificar(_):
             erros.append(f"desatualizado: {p} (rode `gerar`)")
     # ida e volta: M separado + SQL = M do modelo
     n = 0
-    for f in PBI.glob("*/tables/*.tmdl"):
+    for f in RAIZ.glob("*/tmdl/tables/*.tmdl"):
         t = tabela(ler(f))
         if t["tipo"] == "m" and "Value.NativeQuery" in t["fonte"]:
             m, arqs = separar(t["nome"], t["fonte"])
@@ -368,16 +368,16 @@ def cmd_verificar(_):
                 if re.search(r"\n[ \t]*\n", s.strip("\n")):
                     erros.append(f"linha em branco dentro do SQL: {a}")
     # métricas: dim_metrica × regras × SQL
-    dim = {m["cd_metrica"] for m in metricas(tabela(ler(PBI / "modelo-unificado/tables/dim_metrica.tmdl")))}
+    dim = {m["cd_metrica"] for m in metricas(tabela(ler(RAIZ / "modelo-unificado/tmdl/tables/dim_metrica.tmdl")))}
     reg = {r["cd_metrica"] for r in regras() if r["tabela"] == "fato_gpe"}
-    sql = "".join(G[f"sql/modelo/{a}"] for a in ("q_fato_gpe.sql", "q_fato_integracao.sql", "q_fato_gpe_movimentacao.sql"))
-    erros += [f"métrica sem regra em dicionario/metricas_regras.csv: {c}" for c in sorted(dim - reg)]
+    sql = "".join(G[f"modelo-unificado/sql/{a}"] for a in ("q_fato_gpe.sql", "q_fato_integracao.sql", "q_fato_gpe_movimentacao.sql"))
+    erros += [f"métrica sem regra em modelo-unificado/metricas_regras.csv: {c}" for c in sorted(dim - reg)]
     erros += [f"regra sem métrica na dim_metrica: {c}" for c in sorted(reg - dim)]
     erros += [f"métrica da dim_metrica que não aparece no SQL: {c}" for c in sorted(dim)
               if f"'{c}'" not in sql and f"'{c.replace('estudantes_', 'matriculas_', 1)}'" not in sql]
     for tb, arq in (("fato_escola", "q_fato_escola.sql"), ("fato_rede_ano", "q_fato_rede_ano.sql")):
         erros += [f"regra de {tb} que não aparece no SQL: {r['cd_metrica']}" for r in regras()
-                  if r["tabela"] == tb and f"'{r['cd_metrica']}'" not in G[f"sql/modelo/{arq}"]]
+                  if r["tabela"] == tb and f"'{r['cd_metrica']}'" not in G[f"modelo-unificado/sql/{arq}"]]
     # segredos e links
     vals = [v for v in parametros(False).values() if len(v) > 8]
     if LOCAL.exists():
@@ -388,7 +388,9 @@ def cmd_verificar(_):
             continue
         t = f.read_text(encoding="utf-8", errors="replace")
         if f.suffix != ".svg":
-            erros += [f"possível {o} em {rel}: {m[0][:60]}" for r, o in SEGREDOS for m in re.finditer(r, t)]
+            # e-mails institucionais dos responsáveis são permitidos só no README da raiz
+            erros += [f"possível {o} em {rel}: {m[0][:60]}" for r, o in SEGREDOS for m in re.finditer(r, t)
+                      if not (o == "e-mail" and rel == "README.md" and m[0].endswith("@nees.ufal.br"))]
         erros += [f"valor de parametros.local.json em {rel}" for v in vals if v in t]
         if f.suffix == ".md":
             for l in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", t):
@@ -400,7 +402,7 @@ def cmd_verificar(_):
 
 
 def cmd_montar(a):
-    for f in PBI.glob("*/tables/*.tmdl"):
+    for f in RAIZ.glob("*/tmdl/tables/*.tmdl"):
         t = tabela(ler(f))
         if t["nome"] == a.tabela and t["tipo"] == "m":
             m, arqs = separar(t["nome"], t["fonte"])

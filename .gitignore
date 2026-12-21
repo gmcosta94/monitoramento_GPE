@@ -9,7 +9,7 @@ config/parametros.local.json
 *.abf
 # extrações
 *.csv
-!dicionario/*.csv
+!modelo-unificado/metricas_regras.csv
 *.xlsx
 # sistema
 __pycache__/

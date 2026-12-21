@@ -11,7 +11,7 @@
    python tools/gpe_repo.py importar --origem "<pasta que contém 'Modelo de Dados Unificado - GPE', 'Boletim GPE' etc.>"
    python tools/gpe_repo.py verificar
    ```
-6. **Atualize a documentação**: `dicionario/metricas_regras.csv`, a página do relatório e o [CHANGELOG](CHANGELOG.md). Regra de negócio nova entra em [definições](docs/definicoes.md).
+6. **Atualize a documentação**: `modelo-unificado/metricas_regras.csv`, o `README.md` do relatório e o [CHANGELOG](CHANGELOG.md). Regra de negócio nova entra em [definições](docs/definicoes.md).
 7. **Abra o pull request** com os números antes e depois, e o horário da extração.
 8. **Publique** seguindo [operação](docs/operacao.md) e só então faça o merge. A `main` deve refletir o que está publicado.
 
@@ -22,7 +22,7 @@ Na primeira vez, copie `config/parametros.exemplo.json` para `config/parametros.
 1. **SQL:** novo CTE com as 6 colunas (`co_rede`, `cd_metrica`, `vl_acumulado`, `vl_semana`, `dt_primeira_utc`, `dt_ultima_utc`) e uma linha no `UNION ALL` do CTE `fato`.
 2. **Só métricas que somam entre redes.** Para média ou percentual, crie o numerador e o denominador e divida no DAX.
 3. **`dim_metrica`:** uma linha no `#table`, com nome, grupo, ordem e nome de exibição.
-4. **`dicionario/metricas_regras.csv`:** uma linha com a regra. O `verificar` falha se faltar.
+4. **`modelo-unificado/metricas_regras.csv`:** uma linha com a regra. O `verificar` falha se faltar.
 5. **Relatório:** use `[Valor Acumulado]`, `[Valor Semana]`, `[Redes com Registro]` e `[Redes Novas na Semana]` com filtro em `dim_metrica[cd_metrica]`. Em geral não é preciso criar medida.
 
 ## Onde cada lógica mora
@@ -61,7 +61,7 @@ O Redshift não tem uma view para isso ainda, então o mesmo trecho existe em ma
 | Comando | O que faz |
 |---|---|
 | `importar --origem PASTA` | Copia os TMDL dos `.pbip`, troca valores sensíveis por marcadores e gera SQL, M, DAX e dicionários |
-| `gerar` | Refaz os arquivos gerados a partir de `powerbi/` |
+| `gerar` | Refaz os arquivos gerados a partir do `tmdl/` de cada produto |
 | `verificar` | Confere arquivos em dia, SQL idêntico ao do modelo, métricas documentadas, segredos e links |
 | `montar fato_gpe` | Imprime o M completo com o SQL dentro, pronto para o Editor Avançado |
 

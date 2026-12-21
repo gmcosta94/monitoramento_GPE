@@ -4,13 +4,12 @@ Levantadas na montagem do repositório, em 21/12/2026. Ao resolver, mova para o 
 
 ## A. Podem levar a leitura errada
 
-Números medidos no banco em 21/12/2026, entre 17h24 e 17h26 (Brasília).
+Números medidos no banco em 21/12/2026, entre 17h24 e 17h43 (Brasília). A numeração não é reaproveitada: item resolvido sai da lista.
 
 | # | O que | Onde | Sugestão |
 |---|---|---|---|
-| A1 | Os cards "Estudantes / Profissionais cadastrados **no SGP** via integração" mostram quem **veio do SGP** para o GPE (`…_cadastrados_sgp`), o sentido contrário do rótulo. Na rede conferida, a mesma seção mostra 1.321 registros cadastrados no SGP e, logo abaixo, 3.864 estudantes "cadastrados no SGP". Os 3.864 são os migrados do SGP | Boletim Redes, página 1, seção 4 | Trocar o rótulo para "Migrados do SGP" ou trocar a medida |
-| A2 | "Acessos da secretaria" soma perfis 6 a 11 nos Grids e 6 a 13 no Boletim Redes. Nas redes ativas são **99.213 contra 107.351** acessos (soma por rede, 8,2% a mais). A diferença aparece em 130 redes e chega a 2.447 acessos em uma delas | `q_fato_gpe`, `q_fato_login` × `q_fato_rede_ano` | Alinhar em 6 a 13, se a coordenação concordar |
-| A3 | **Boletim e Grids somam redes excluídas do GPE.** São pelo menos 475 mil das 2.071.261 matrículas do Boletim (23%). O filtro dos dois relatórios só olha adesão e rede de teste; o Boletim Redes já tira as excluídas | Filtros do Boletim GPE e dos Grids | Decidir com a coordenação. Se for para tirar, basta incluir `dim_rede[fl_rede_excluida] = 0` no filtro. Ver F2 |
+| A2 | "Acessos da secretaria" soma perfis 6 a 11 nos Grids e 6 a 13 no Boletim Redes. Nas redes ativas são **99.213 contra 107.351** acessos (soma por rede). Os 8.138 a mais são logins só dos perfis 12 (951) e 13 (7.187), os cargos administrativos da secretaria. O corte em 11 veio da consulta antiga do Grid | `q_fato_gpe`, `q_fato_login` × `q_fato_rede_ano` | **Decidido em 21/12/2026: alinhar em 6 a 13.** Sai daqui quando o modelo for publicado |
+| A3 | **Boletim e Grids somam redes excluídas do GPE.** São pelo menos 475 mil das 2.071.261 matrículas do Boletim (23%). O filtro dos dois relatórios só olha adesão e rede de teste; o Boletim Redes já tira as excluídas. Escolher "Termo Aceito" na segmentação **não resolve**: a maior parte dessas matrículas é de redes excluídas cujo termo consta como aceito | Filtros do Boletim GPE e dos Grids | Decidir com a coordenação. Para tirar, basta incluir `dim_rede[fl_rede_excluida] = 0` no filtro. Ver F2 |
 | A4 | "Desempenhos Registrados" conta diários criados, mesmo sem nota. São 14.254 diários, dos quais 487 (3,4%) não têm lançamento, e 856.331 lançamentos | Grids | Renomear a coluna para "Diários de Desempenho Criados", como no Boletim |
 | A5 | Os cards de integração não respondem à segmentação de termo de adesão. Eles também não filtram rede de teste, mas hoje isso não muda nada: nenhuma rede de teste tem envio | Boletim GPE | Confirmar se é intencional; se for, avisar na página |
 | A6 | "Último Acesso" fica vazio para rede que nunca fez login. A descrição da coluna diz que usa a atividade antiga nesses casos, mas a fórmula não faz isso | `dim_rede[Último Acesso]` | Corrigir a descrição |
@@ -58,7 +57,7 @@ As regras são diferentes no SQL, mas em 21/12/2026 davam o mesmo número. Vale 
 ## F. Definições em aberto
 
 1. O que é a origem `SIM`. Hoje conta como SGP. São 2.906 inclusões de profissionais, de 21/09 a 08/10/2026, e nenhuma de matrícula.
-2. O que significa uma rede excluída. São 307 (eram 238 em 19/10/2026). **Não parece duplicidade:** das 298 municipais, só 5 têm outra rede municipal ativa no mesmo município, e nenhuma dessas 5 tem matrícula. Falta confirmar se são redes desativadas e se devem sair do Boletim (A3).
+2. O que significa uma rede excluída. A marca vem do banco do GPE; o modelo só a lê. **Na maioria dos casos ela acompanha a revogação do termo de adesão:** quase toda rede com termo revogado está excluída. Mas há 43 redes excluídas cujo termo consta como aceito na Gestao_Prog-GPE. Perguntar ao time do GPE por que foram marcadas, ou se a planilha está desatualizada (A3).
 3. "Nível escola" inclui docentes e monitores. Confirmar se é intencional.
 4. Pedir ao time do GPE a correção da tabela de relação de etapas ([detalhes](banco-gpe.md#32-etapa-de-ensino-)).
 5. Pedir ao time do GPE que o login registre o vínculo usado.

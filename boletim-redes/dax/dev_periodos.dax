@@ -1,0 +1,9 @@
+// GERADO por tools/gpe_repo.py a partir de boletim-redes/tmdl/tables/dev_periodos.tmdl. Não edite aqui.
+// Tabela: Dev Períodos — Eixo do gráfico de escolas com acesso: janelas móveis de 30 dias até a data de referência (fato_escola vl_d90/vl_d60/vl_d30).
+
+// ======================================================================
+// Tabela calculada
+// ======================================================================
+
+'Dev Períodos' =
+    DATATABLE ( "nu_ordem", INTEGER, "no_periodo", STRING, { { 1, "D-90" }, { 2, "D-60" }, { 3, "D-30" } } )

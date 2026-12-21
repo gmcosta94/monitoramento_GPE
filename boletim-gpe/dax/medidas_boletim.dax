@@ -1,0 +1,351 @@
+// GERADO por tools/gpe_repo.py a partir de boletim-gpe/tmdl/tables/medidas_boletim.tmdl. Não edite aqui.
+// Tabela: Medidas Boletim — Medidas de apresentação do Boletim (textos +N, rótulos, placeholders). Lógica de negócio fica no modelo unificado.
+
+// ======================================================================
+// (sem pasta)
+// ======================================================================
+
+// formato: 0
+[Placeholder] =
+    0
+
+// ======================================================================
+// 1. Acessos e semana
+// ======================================================================
+
+// +N da semana da métrica em contexto. Substitui Label Semanal e Progressao Semanal Tabela.
+[Texto Semana] =
+    "+" & FORMAT ( COALESCE ( [Valor Semana], 0 ), "#,0", "pt-BR" )
+
+[Texto Novas Redes] =
+    VAR _n = COALESCE ( [Redes Novas na Semana], 0 )
+    RETURN "+" & FORMAT ( _n, "#,0", "pt-BR" ) & IF ( _n = 1, " nova rede", " novas redes" )
+
+// Rótulo de referência dos cards por função; a função vem do filtro de dim_metrica[cd_metrica] do visual.
+[Texto Acessos Card] =
+    VAR _quem =
+        SWITCH ( SELECTEDVALUE ( dim_metrica[cd_metrica] ),
+            "acessos_escola",           "a nível escola",
+            "acessos_diretor_vice",     "de diretores e vices",
+            "acessos_coord_pedagogico", "de coord. pedag.",
+            "acessos_docente",          "de docentes",
+            "acessos_sec_escolar", "secretários escolares")
+    RETURN "Acessos " & _quem & " em " & FORMAT ( COALESCE ( [Redes com Registro], 0 ), "#,0", "pt-BR" ) & " redes"
+
+[Texto Nível Escola] =
+    FORMAT ( COALESCE ( [Valor Acumulado], 0 ), "#,0", "pt-BR" ) & " a nível escola"
+
+// Data (Brasília) da extração do modelo unificado.
+// formato: dd/mm/yyyy
+[Data Atualização] =
+    VAR _d = [Data Extração]
+    RETURN DATE ( YEAR ( _d ), MONTH ( _d ), DAY ( _d ) )
+
+// ======================================================================
+// 2. Funcionalidades e top 3
+// ======================================================================
+
+// Matriz: linha 'acessos' = login + acessos antigos (total); demais = Valor Acumulado.
+// formato: #,0
+[Total Funcionalidade] =
+    [Valor Acumulado]
+
+// formato: #,0
+[Redes Funcionalidade] =
+    [Redes com Registro]
+
+[Label Barras Cadastro] =
+    SWITCH ( SELECTEDVALUE ( dim_metrica[cd_metrica] ),
+        "estudantes_cadastrados_gpe", "Novos cadastros de estudantes",
+        "profissionais_cadastrados_gpe", "Novos cadastros de profissionais", "Novos cadastros de matrículas")
+
+// Fim do eixo X do gráfico de novos cadastros (igual ao antigo: no total do visual = soma das barras).
+[Eixo X Semana] =
+    1.01 * [Valor Semana]
+
+[Label Top 3] =
+    SELECTEDVALUE ( dim_rede[Nome Top 3] )
+
+// formato: #,0
+[Total Estudantes Cadastrados] =
+    -- formato: #,0
+    CALCULATE (
+        [Valor Acumulado],
+        REMOVEFILTERS ( dim_metrica ),
+        dim_metrica[cd_metrica] = "estudantes_cadastrados_total"
+    )
+
+// formato: #,0
+[Total Profissionais Cadastrados] =
+    -- formato: #,0
+    CALCULATE (
+        [Valor Acumulado],
+        REMOVEFILTERS ( dim_metrica ),
+        dim_metrica[cd_metrica] = "profissionais_cadastrados_total"
+    )
+
+// Centro da rosca de matrículas. = GPE + SGP (nenhuma matrícula tem as duas origens; validado 05/11/2026).
+// formato: #,0
+[Total Matrículas Cadastradas] =
+    -- formato: #,0
+    CALCULATE (
+        [Valor Acumulado],
+        REMOVEFILTERS ( dim_metrica ),
+        dim_metrica[cd_metrica] = "matriculas_cadastradas_total"
+    )
+
+// ======================================================================
+// 3. Integração (todas as redes)
+// ======================================================================
+
+// Ignora filtros de rede (como o Boletim antigo; inclui redes de teste).
+// formato: #,0
+[Integração Valor] =
+    CALCULATE ( [Valor Acumulado], REMOVEFILTERS ( dim_rede ) )
+
+// formato: #,0
+[Integração Redes] =
+    CALCULATE ( [Redes com Registro], REMOVEFILTERS ( dim_rede ) )
+
+[Integração Texto Semana] =
+    "+" & FORMAT ( COALESCE ( CALCULATE ( [Valor Semana], REMOVEFILTERS ( dim_rede ) ), 0 ), "#,0", "pt-BR" )
+
+[Integração Texto Redes Novas] =
+    "+" & FORMAT ( COALESCE ( CALCULATE ( [Redes Novas na Semana], REMOVEFILTERS ( dim_rede ) ), 0 ), "#,0", "pt-BR" )
+
+// formato: 0.0%
+[Integração Taxa] =
+    CALCULATE ( [Taxa Sucesso Integração], REMOVEFILTERS ( dim_rede ) )
+
+// Use na formatação condicional do selo: > 0 verde, < 0 vermelho.
+// formato: +0.0;-0.0;0.0
+[Integração Variação p.p.] =
+    CALCULATE ( [Variação Taxa Integração (p.p.)], REMOVEFILTERS ( dim_rede ) )
+
+[Integração Label Variação] =
+    FORMAT ( [Integração Variação p.p.], "+0.0;-0.0;0.0", "pt-BR" ) & " p.p."
+
+// formato: 0.0%
+[Integração Complemento] =
+    1 - [Integração Taxa]
+
+// ======================================================================
+// 4. Roscas por origem
+// ======================================================================
+
+// Valor da fatia (GPE ou SGP) da métrica filtrada no visual (dim_metrica[cd_metrica] = ..._gpe ou ..._sgp). 0 em vez de vazio.
+// formato: #,0
+[Origem Valor] =
+    COALESCE ( [Valor Acumulado], 0 )
+
+// Fatia / (GPE + SGP) da mesma entidade. Funciona para profissionais_cadastrados_*, estudantes_cadastrados_* e matriculas_cadastradas_*: o par é achado trocando o sufixo _gpe/_sgp.
+// formato: 0.0%
+[Origem %] =
+    VAR _cd   = SELECTEDVALUE ( dim_metrica[cd_metrica] )
+    VAR _suf  = RIGHT ( _cd, 4 )
+    VAR _base = LEFT ( _cd, LEN ( _cd ) - 4 )
+    VAR _par  =
+        CALCULATE (
+            [Valor Acumulado],
+            REMOVEFILTERS ( dim_metrica ),
+            dim_metrica[cd_metrica] IN { _base & "_gpe", _base & "_sgp" }
+        )
+    RETURN
+        IF ( _suf IN { "_gpe", "_sgp" }, DIVIDE ( COALESCE ( [Valor Acumulado], 0 ), _par ) )
+
+// Rótulo da linha abaixo da rosca: 'migrados do SGP' ou 'cadastrados no GPE por N redes' (feminino para matrículas).
+[Texto Origem] =
+    VAR _cd  = SELECTEDVALUE ( dim_metrica[cd_metrica] )
+    VAR _fem = LEFT ( _cd, 10 ) = "matriculas"
+    VAR _red = COALESCE ( [Redes com Registro], 0 )
+    RETURN
+        SWITCH (
+            RIGHT ( _cd, 4 ),
+            "_sgp", IF ( _fem, "migradas do SGP", "migrados do SGP" ),
+            "_gpe", "via GPE por " & FORMAT ( _red, "#,0", "pt-BR" ) & IF ( _red = 1, " rede", " redes" )
+        )
+
+// Número e percentual da fatia numa linha só (ex.: 127.543  58,7%). Use como valor principal do card; filtro do visual em dim_metrica[cd_metrica].
+[Texto Origem Valor %] =
+    FORMAT ( [Origem Valor], "#,0", "pt-BR" ) & "   " & FORMAT ( [Origem %], "0.0%", "pt-BR" )
+
+// ======================================================================
+// 5. Movimentação de matrículas
+// ======================================================================
+
+// KPI: matrículas distintas alteradas pela planilha.
+// formato: #,0
+[Movimentação Matrículas] =
+    [Matrículas Movimentadas] + 0
+
+// +N matrículas com 1ª movimentação nos últimos 7 dias.
+[Movimentação Texto Semana] =
+    "+" & FORMAT ( [Matrículas Movimentadas Novas na Semana] + 0, "#,0", "pt-BR" )
+
+// KPI: alterações de matrícula feitas pela planilha (fato_movimentacao).
+// formato: #,0
+[Movimentação Total] =
+    [Movimentações] + 0
+
+// +N movimentações nos últimos 7 dias.
+[Movimentação Texto Total Semana] =
+    "+" & FORMAT ( [Movimentações na Semana] + 0, "#,0", "pt-BR" )
+
+// KPI: redes com ao menos uma matrícula alterada pela planilha.
+// formato: #,0
+[Movimentação Redes] =
+    [Redes que Movimentaram] + 0
+
+// +N redes com 1ª movimentação nos últimos 7 dias.
+[Movimentação Texto Redes Semana] =
+    "+" & FORMAT ( [Redes Novas na Semana (Movimentação)] + 0, "#,0", "pt-BR" )
+
+// KPI: escolas com ao menos uma matrícula alterada pela planilha.
+// formato: #,0
+[Movimentação Escolas] =
+    [Escolas que Movimentaram] + 0
+
+// +N escolas com 1ª movimentação nos últimos 7 dias.
+[Movimentação Texto Escolas Semana] =
+    "+" & FORMAT ( [Escolas Novas na Semana (Movimentação)] + 0, "#,0", "pt-BR" )
+
+// ======================================================================
+// 5. Movimentação de matrículas\Gráficos
+// ======================================================================
+
+// Matrículas movimentadas na etapa da linha (Mov Etapa) e no ano em contexto.
+// formato: #,0
+[Mov Etapa Total] =
+    CALCULATE ( [Matrículas Movimentadas], TREATAS ( VALUES ( 'Mov Etapa'[Etapa] ), fato_movimentacao[no_grupo_etapa] ) )
+
+// Matrículas da etapa/ano com nu_ordem_tipo = 1.
+// formato: #,0
+[Mov Aprovados] =
+    CALCULATE ( [Mov Etapa Total], fato_movimentacao[nu_ordem_tipo] = 1 )
+
+// Matrículas da etapa/ano com nu_ordem_tipo = 2.
+// formato: #,0
+[Mov Reprovados] =
+    CALCULATE ( [Mov Etapa Total], fato_movimentacao[nu_ordem_tipo] = 2 )
+
+// Matrículas da etapa/ano com nu_ordem_tipo = 3.
+// formato: #,0
+[Mov Concluintes] =
+    CALCULATE ( [Mov Etapa Total], fato_movimentacao[nu_ordem_tipo] = 3 )
+
+// Matrículas da etapa/ano com nu_ordem_tipo = 4.
+// formato: #,0
+[Mov Transferências] =
+    CALCULATE ( [Mov Etapa Total], fato_movimentacao[nu_ordem_tipo] = 4 )
+
+// Matrículas da etapa/ano com nu_ordem_tipo = 5.
+// formato: #,0
+[Mov Evasões] =
+    CALCULATE ( [Mov Etapa Total], fato_movimentacao[nu_ordem_tipo] = 5 )
+
+// Matrículas da etapa/ano com nu_ordem_tipo = 6.
+// formato: #,0
+[Mov Correções] =
+    CALCULATE ( [Mov Etapa Total], fato_movimentacao[nu_ordem_tipo] = 6 )
+
+// Matrículas da etapa/ano com nu_ordem_tipo = 7.
+// formato: #,0
+[Mov Outros Motivos] =
+    CALCULATE ( [Mov Etapa Total], fato_movimentacao[nu_ordem_tipo] = 7 )
+
+// Gráfico (SVG) de desfechos do ciclo por etapa: barra 100% aprovados/concluintes/reprovados para os 2 últimos anos letivos, com total à direita. Linha some se a etapa não tem movimentação.
+// categoria: ImageUrl
+[Mov SVG Desfechos] =
+    VAR _anos = TOPN ( 2, VALUES ( fato_movimentacao[nu_ano_letivo] ), fato_movimentacao[nu_ano_letivo], DESC )
+    VAR _nAnos = COUNTROWS ( _anos )
+    VAR _anoMax = MAXX ( _anos, fato_movimentacao[nu_ano_letivo] )
+    VAR _temDados = SUMX ( _anos, [Mov Etapa Total] + 0 )
+    VAR _W = 354
+    VAR _linhas = ADDCOLUMNS ( _anos, "@a", [Mov Aprovados] + 0, "@c", [Mov Concluintes] + 0, "@r", [Mov Reprovados] + 0 )
+    VAR _corpo =
+        CONCATENATEX ( _linhas,
+            VAR _ano = fato_movimentacao[nu_ano_letivo]
+            VAR _y = IF ( _nAnos = 2 && _ano = _anoMax, 28, 0 )
+            VAR _s = [@a] + [@c] + [@r]
+            VAR _wa = DIVIDE ( [@a], _s ) * _W
+            VAR _wc = DIVIDE ( [@c], _s ) * _W
+            VAR _wr = DIVIDE ( [@r], _s ) * _W
+            VAR _pill =
+                "<rect x='0' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='38' height='18' rx='9' fill='" & IF ( _ano = _anoMax, "%230B265D", "%23EEF1F6" ) & "'/>"
+                    & "<text x='19' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='10' font-weight='700' fill='" & IF ( _ano = _anoMax, "white", "%2333415C" ) & "'>" & FORMAT ( _ano, "0" ) & "</text>"
+            VAR _barras =
+                IF ( _s = 0,
+                    "<rect x='46' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='354' height='18' rx='3' fill='white' stroke='%23C9D1DE' stroke-dasharray='3 2'/><text x='54' y='" & FORMAT ( _y + 17.5, "0.0", "en-US" ) & "' font-size='9.5' fill='%237A869F'>Sem desfechos registrados</text>",
+                    ""
+                        & IF ( _wa > 0, "<rect x='" & FORMAT ( 46, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='" & FORMAT ( _wa, "0.0", "en-US" ) & "' height='18' fill='%232E8540'/>"
+                            & IF ( _wa >= 44, "<text x='" & FORMAT ( 46 + _wa / 2, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='9.5' font-weight='700' fill='white'>" & FORMAT ( DIVIDE ( [@a], _s ) * 100, "0.0", "pt-BR" ) & "%25" & "</text>" ) )
+                        & IF ( _wc > 0, "<rect x='" & FORMAT ( 46 + _wa, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='" & FORMAT ( _wc, "0.0", "en-US" ) & "' height='18' fill='%231F6FD1'/>"
+                            & IF ( _wc >= 44, "<text x='" & FORMAT ( 46 + _wa + _wc / 2, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='9.5' font-weight='700' fill='white'>" & FORMAT ( DIVIDE ( [@c], _s ) * 100, "0.0", "pt-BR" ) & "%25" & "</text>" ) )
+                        & IF ( _wr > 0, "<rect x='" & FORMAT ( 46 + _wa + _wc, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='" & FORMAT ( _wr, "0.0", "en-US" ) & "' height='18' fill='%23D23B3B'/>"
+                            & IF ( _wr >= 44, "<text x='" & FORMAT ( 46 + _wa + _wc + _wr / 2, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='9.5' font-weight='700' fill='white'>" & FORMAT ( DIVIDE ( [@r], _s ) * 100, "0.0", "pt-BR" ) & "%25" & "</text>" ) )
+                )
+            VAR _tot = "<text x='458' y='" & FORMAT ( _y + 18.5, "0.0", "en-US" ) & "' text-anchor='end' font-size='12' font-weight='700' fill='" & IF ( _s = 0, "%237A869F", "%230B1F4D" ) & "'>" & IF ( _s = 0, "%E2%80%94", FORMAT ( _s, "#,0", "pt-BR" ) ) & "</text>"
+            RETURN _pill & _barras & _tot
+        )
+    RETURN IF ( _temDados > 0, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='460' height='56' viewBox='0 0 460 56' font-family='Segoe UI, Arial, sans-serif'>" & _corpo & "</svg>" )
+
+// Gráfico (SVG) de outras movimentações por etapa: barras empilhadas (transferência, evasão/abandono, correção, outras) na mesma escala para os 2 últimos anos letivos, com total à direita.
+// categoria: ImageUrl
+[Mov SVG Outras] =
+    VAR _anos = TOPN ( 2, VALUES ( fato_movimentacao[nu_ano_letivo] ), fato_movimentacao[nu_ano_letivo], DESC )
+    VAR _nAnos = COUNTROWS ( _anos )
+    VAR _anoMax = MAXX ( _anos, fato_movimentacao[nu_ano_letivo] )
+    VAR _temDados = SUMX ( _anos, [Mov Etapa Total] + 0 )
+    VAR _W = 354
+    VAR _max = MAX ( 1, MAXX ( ALL ( 'Mov Etapa' ), MAXX ( _anos, [Mov Transferências] + [Mov Evasões] + [Mov Correções] + [Mov Outros Motivos] + 0 ) ) )
+    VAR _linhas = ADDCOLUMNS ( _anos, "@t", [Mov Transferências] + 0, "@e", [Mov Evasões] + 0, "@c", [Mov Correções] + 0, "@o", [Mov Outros Motivos] + 0 )
+    VAR _corpo =
+        CONCATENATEX ( _linhas,
+            VAR _ano = fato_movimentacao[nu_ano_letivo]
+            VAR _y = IF ( _nAnos = 2 && _ano = _anoMax, 28, 0 )
+            VAR _s = [@t] + [@e] + [@c] + [@o]
+            VAR _wt = [@t] / _max * _W
+            VAR _we = [@e] / _max * _W
+            VAR _wc = [@c] / _max * _W
+            VAR _wo = [@o] / _max * _W
+            VAR _pill =
+                "<rect x='0' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='38' height='18' rx='9' fill='" & IF ( _ano = _anoMax, "%230B265D", "%23EEF1F6" ) & "'/>"
+                    & "<text x='19' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='10' font-weight='700' fill='" & IF ( _ano = _anoMax, "white", "%2333415C" ) & "'>" & FORMAT ( _ano, "0" ) & "</text>"
+            VAR _barras =
+                IF ( _s = 0,
+                    "<rect x='46' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='1.5' height='18' fill='%23C9D1DE'/><text x='54' y='" & FORMAT ( _y + 17.5, "0.0", "en-US" ) & "' font-size='9.5' fill='%237A869F'>Nenhuma movimenta%C3%A7%C3%A3o</text>",
+                    ""
+                        & IF ( _wt > 0, "<rect x='" & FORMAT ( 46, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='" & FORMAT ( _wt, "0.0", "en-US" ) & "' height='18' fill='%230B3D91'/>"
+                            & IF ( _wt >= 16, "<text x='" & FORMAT ( 46 + _wt / 2, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='9.5' font-weight='700' fill='white'>" & FORMAT ( [@t], "#,0", "pt-BR" ) & "</text>" ) )
+                        & IF ( _we > 0, "<rect x='" & FORMAT ( 46 + _wt, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='" & FORMAT ( _we, "0.0", "en-US" ) & "' height='18' fill='%23F2A93B'/>"
+                            & IF ( _we >= 16, "<text x='" & FORMAT ( 46 + _wt + _we / 2, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='9.5' font-weight='700' fill='%230B1F4D'>" & FORMAT ( [@e], "#,0", "pt-BR" ) & "</text>" ) )
+                        & IF ( _wc > 0, "<rect x='" & FORMAT ( 46 + _wt + _we, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='" & FORMAT ( _wc, "0.0", "en-US" ) & "' height='18' fill='%238AB6EC'/>"
+                            & IF ( _wc >= 16, "<text x='" & FORMAT ( 46 + _wt + _we + _wc / 2, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='9.5' font-weight='700' fill='%230B1F4D'>" & FORMAT ( [@c], "#,0", "pt-BR" ) & "</text>" ) )
+                        & IF ( _wo > 0, "<rect x='" & FORMAT ( 46 + _wt + _we + _wc, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 5, "0.0", "en-US" ) & "' width='" & FORMAT ( _wo, "0.0", "en-US" ) & "' height='18' fill='%239AA5B8'/>"
+                            & IF ( _wo >= 16, "<text x='" & FORMAT ( 46 + _wt + _we + _wc + _wo / 2, "0.0", "en-US" ) & "' y='" & FORMAT ( _y + 18, "0.0", "en-US" ) & "' text-anchor='middle' font-size='9.5' font-weight='700' fill='white'>" & FORMAT ( [@o], "#,0", "pt-BR" ) & "</text>" ) )
+                )
+            VAR _tot = "<text x='458' y='" & FORMAT ( _y + 18.5, "0.0", "en-US" ) & "' text-anchor='end' font-size='12' font-weight='700' fill='" & IF ( _s = 0, "%237A869F", "%230B1F4D" ) & "'>" & FORMAT ( _s, "#,0", "pt-BR" ) & "</text>"
+            RETURN _pill & _barras & _tot
+        )
+    RETURN IF ( _temDados > 0, "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='460' height='56' viewBox='0 0 460 56' font-family='Segoe UI, Arial, sans-serif'>" & _corpo & "</svg>" )
+
+// Título da dica (tooltip) dos gráficos de movimentação.
+[Mov Tooltip Etapa] =
+    SELECTEDVALUE ( 'Mov Etapa'[Rótulo] )
+
+// Total de desfechos (aprovados + concluintes + reprovados) da etapa/ano; zero quando não há, para a linha do ano aparecer na dica.
+// formato: #,0
+[Mov Total Desfechos] =
+    [Mov Aprovados] + [Mov Concluintes] + [Mov Reprovados] + 0
+
+// Total de outras movimentações (transferência + evasão + correção + outras) da etapa/ano; zero quando não há.
+// formato: #,0
+[Mov Total Outras] =
+    [Mov Transferências] + [Mov Evasões] + [Mov Correções] + [Mov Outros Motivos] + 0
+
+// ======================================================================
+// Tabela calculada
+// ======================================================================
+
+'Medidas Boletim' =
+    ROW ( "x", 0 )

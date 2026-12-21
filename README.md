@@ -6,9 +6,9 @@ Um único modelo no Power BI calcula cada indicador uma vez. Três relatórios l
 
 | Relatório | Para quem | O que mostra | Documentação |
 |---|---|---|---|
-| **Boletim GPE** | Gestão do programa | Visão nacional: acumulado e avanço dos últimos 7 dias | [boletim-gpe.md](docs/relatorios/boletim-gpe.md) |
-| **Grids GPE** | Equipe de monitoramento | Uma linha por rede, em três tabelas: Geral, Escolas e Secretarias | [grids-gpe.md](docs/relatorios/grids-gpe.md) |
-| **Boletim Redes** | Cada rede (devolutiva) | Duas páginas A4 sobre uma rede | [boletim-redes.md](docs/relatorios/boletim-redes.md) |
+| **Boletim GPE** | Gestão do programa | Visão nacional: acumulado e avanço dos últimos 7 dias | [boletim-gpe.md](boletim-gpe/README.md) |
+| **Grids GPE** | Equipe de monitoramento | Uma linha por rede, em três tabelas: Geral, Escolas e Secretarias | [grids-gpe.md](grids-gpe/README.md) |
+| **Boletim Redes** | Cada rede (devolutiva) | Duas páginas A4 sobre uma rede | [boletim-redes.md](boletim-redes/README.md) |
 
 > **Fotografia de 21/12/2026.** O código veio dos arquivos `.pbip` salvos: modelo em 15/12, Boletim GPE em 17/12, Boletim Redes em 03/12 e Grids em 30/11. São as mesmas versões abertas no Desktop em 21/12, quando as somas foram conferidas no banco.
 
@@ -34,9 +34,9 @@ flowchart LR
 
 | Quero… | Vá para |
 |---|---|
-| Entender o que um número significa | [Dicionário de métricas](docs/dicionario-metricas.md) |
+| Entender o que um número significa | [Dicionário de métricas](modelo-unificado/dicionario-metricas.md) |
 | Entender uma regra (semana, acesso, origem GPE × SGP, maturidade) | [Regras de negócio](docs/regras-de-negocio.md) |
-| Ver o desenho do modelo e o grão de cada tabela | [Arquitetura](docs/arquitetura.md) e [dicionário de tabelas](docs/dicionario-tabelas.md) |
+| Ver o desenho do modelo e o grão de cada tabela | [Arquitetura](modelo-unificado/README.md) e [dicionário de tabelas](modelo-unificado/dicionario-tabelas.md) |
 | Consultar o banco sem cair nas armadilhas conhecidas | [Banco do GPE](docs/banco-gpe.md) |
 | Atualizar, publicar ou resolver um erro | [Operação](docs/operacao.md) |
 | Mudar uma consulta ou criar uma métrica | [CONTRIBUTING](CONTRIBUTING.md) |
@@ -44,17 +44,26 @@ flowchart LR
 | Ver o que está em aberto | [Pendências](docs/pendencias.md) |
 | Saber o que mudou e quando | [CHANGELOG](CHANGELOG.md) |
 
+Cada produto tem a sua pasta, com a documentação no `README.md` dela:
+
 ```
-sql/modelo/        consultas do modelo unificado, prontas para rodar no DBeaver
-sql/relatorios/    consultas que ainda restam nos relatórios (candidatas a remoção)
-sql/legado/        consultas dos painéis antigos, só para referência
-powerquery/        código M de cada tabela; «arquivo.sql» marca onde o SQL entra
-dax/               medidas e tabelas calculadas, por arquivo do Power BI
-powerbi/           TMDL do modelo e das tabelas locais dos relatórios (a fonte de tudo acima)
-dicionario/        regra de cada métrica em CSV
-assets/fundos/     fundos SVG das páginas
-tools/             script que extrai, monta e confere o código
-config/            exemplo dos parâmetros locais
+modelo-unificado/   o modelo semântico que alimenta os três relatórios, e os dicionários
+boletim-gpe/        relatório nacional
+grids-gpe/          tabelas por rede
+boletim-redes/      devolutiva de cada rede
+docs/               o que vale para todos: regras, banco, operação, decisões, pendências
+tools/  config/     script que extrai, monta e confere o código, e o exemplo de parâmetros
+```
+
+Dentro de cada produto:
+
+```
+tmdl/         definição exportada do .pbip (a fonte das pastas abaixo)
+sql/          consultas ao banco, prontas para o DBeaver
+powerquery/   código M; «arquivo.sql» marca onde o SQL entra
+dax/          medidas e tabelas calculadas
+fundo/        fundo SVG das páginas
+legado/       consultas do painel antigo, só para referência
 ```
 
 ## Regras que evitam erro
@@ -69,6 +78,9 @@ config/            exemplo dos parâmetros locais
 
 Endereço do banco, IDs das planilhas, nome do workspace, usuários, senhas e dados de redes, estudantes ou profissionais. No código aparecem marcadores como `{{REDSHIFT_HOST}}`. Os valores reais ficam em `config/parametros.local.json`, que o Git ignora. O comando `python tools/gpe_repo.py verificar` acusa vazamentos.
 
-## Manutenção
+## Responsáveis
 
-Responsável técnico: _a definir_ · Responsável pelas regras de negócio: _a definir_
+| Papel | Quem |
+|---|---|
+| Técnico | Gabriel Costa (gabriel.costa@nees.ufal.br) |
+| Regras de negócio | Gabriel Costa e Fabíola Peres (fabiola.peres@nees.ufal.br), em conjunto com a equipe do GPE |

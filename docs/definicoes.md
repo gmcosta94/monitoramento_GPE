@@ -41,6 +41,8 @@ Espaço da equipe para combinar o que cada termo significa e registrar quem deci
 | nov/2026 | Boletim Redes usa perfis de secretaria 6 a 13 | Os perfis 12 e 13 tinham 408 profissionais e ficavam de fora |
 | 15/12/2026 | Movimentação conta matrículas de fato alteradas, não linhas aceitas | Reenvio sem mudança inflava o número |
 | 17/12/2026 | Movimentação em dois gráficos por etapa, com os dois últimos anos, e cards de matrículas, redes e escolas | Boletim precisa caber no PDF |
+| 21/12/2026 | Boletim Redes mantém o rótulo "cadastrados **no SGP** via integração". O número é o de estudantes e profissionais que vieram **do SGP** para o GPE | O texto foi pedido assim, e quem usa conhece o significado |
+| 21/12/2026 | "Acessos da secretaria" soma os perfis 6 a 13 também nos Grids | Os perfis 12 e 13 são cargos da secretaria, e o Boletim Redes já os contava |
 
 ### Modelo para nova decisão
 

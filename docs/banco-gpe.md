@@ -4,7 +4,7 @@ Referência do schema `gpe.public` no Redshift: joins, dicionários, regras e ar
 
 - **Confiança:** ✅ validado no banco em 19/10/2026 · 🟡 vindo de conversa, não revalidado · ❓ em aberto.
 - **Volumes são a foto de 19/10/2026.** O banco é carregado em tempo real. Registre sempre o momento da extração e não compare números de momentos diferentes.
-- As métricas do modelo atual estão no [dicionário de métricas](dicionario-metricas.md). A §5 descreve as consultas antigas e fica como histórico.
+- As métricas do modelo atual estão no [dicionário de métricas](../modelo-unificado/dicionario-metricas.md). A §5 descreve as consultas antigas e fica como histórico.
 
 ---
 
@@ -201,7 +201,7 @@ Leituras:
 
 ## 5. Métricas do Painel GPE (por rede) — definições validadas
 
-> **Histórico.** Esta seção descreve as consultas dos painéis antigos ([`sql/legado/`](../sql/legado/)). O modelo unificado mudou várias destas regras: acessos por vínculo vigente, enturmados em estudantes, docentes em pessoas, origem com precedência do SGP. Vale o [dicionário de métricas](dicionario-metricas.md).
+> **Histórico.** Esta seção descreve as consultas dos painéis antigos ([Boletim](../boletim-gpe/legado/) e [Grids](../grids-gpe/legado/)). O modelo unificado mudou várias destas regras: acessos por vínculo vigente, enturmados em estudantes, docentes em pessoas, origem com precedência do SGP. Vale o [dicionário de métricas](../modelo-unificado/dicionario-metricas.md).
 
 | Métrica | Fonte / regra |
 |---|---|
@@ -314,8 +314,11 @@ Notas: etapa vem da matrícula **atual** (18.161 matrículas mudaram de item no 
 | 2026 | **sim** | 120.169 | 546 | 49 |
 
 Em todos os casos a escola excluída pertence a rede excluída. Nenhuma das queries anteriores filtrava `tb_escola.fl_excluido` nem `tb_instituicao.fl_excluido` — **as contagens por rede incluem ~467K matrículas de redes excluídas.** No nível por rede o efeito é isolado (essas redes aparecem como linhas próprias e podem ser filtradas no PBI), mas **totais nacionais/cards estão inflados**.
-**Em 21/12/2026:** 480.746 matrículas ativas em 86 redes excluídas. Duplicidade está praticamente descartada: das 298 redes municipais excluídas, só 5 têm outra rede municipal ativa no município, e nenhuma dessas tem matrícula.
-❓ Confirmar com o time se são redes desativadas antes de decidir o filtro padrão.
+**Em 21/12/2026:** 480.746 matrículas ativas em 86 redes excluídas.
+- **Duplicidade está descartada:** das 298 redes municipais excluídas, só 5 têm outra rede municipal ativa no município, e nenhuma dessas tem matrícula.
+- **A marca acompanha a revogação do termo.** Quase toda rede com termo revogado na Gestao_Prog-GPE está excluída no GPE.
+- **Exceção:** 43 redes excluídas constam com termo aceito. Todas as matrículas delas vieram do SGP. ❓ Confirmar o motivo com o time.
+- **Parece gravação em lote.** Em 304 das 307 redes, `dt_exclusao` tem o mesmo valor, `1900-01-01 03:06:28` (1900-01-01 00:00 no fuso antigo de São Paulo). É um valor padrão, não a data da exclusão. As outras 3 têm `dt_exclusao` nula. **Não use essa coluna.**
 
 ### 6.2 `co_professor` aponta para vínculo, não para profissional ✅
 - `tb_turma_componente_professor.co_professor` casa 100% (59.283/59.283) com `tb_profissional_vinculo.co_profissional_vinculo`, e 99,8% com o vínculo na **mesma escola** da turma.

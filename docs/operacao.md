@@ -31,7 +31,7 @@ Funciona para mudanças grandes, como dezenas de visuais. Cuidados:
 | Leitor vê erro de permissão | O relatório consulta o modelo com a identidade do leitor | Dar permissão de leitura ou *Build* no modelo unificado |
 | Atualização do Desktop trava | Há uma caixa de aprovação de consulta nativa aberta, às vezes atrás da janela | Aprovar a consulta |
 | Atualização falha no serviço | Gateway fora do ar ou credencial vencida (Redshift ou Google) | Conferir em "Gerenciar conexões e gateways" |
-| Uma métrica mostra o número de logins, ou uma média mostra 1,0 | Filtro em `fato_gpe[cd_metrica]` em vez de `dim_metrica[cd_metrica]` | [Arquitetura](arquitetura.md#por-que-existe-a-fato_login) |
+| Uma métrica mostra o número de logins, ou uma média mostra 1,0 | Filtro em `fato_gpe[cd_metrica]` em vez de `dim_metrica[cd_metrica]` | [Arquitetura](../modelo-unificado/README.md#por-que-existe-a-fato_login) |
 | Erro "dim_rede com co_rede duplicado" | Município repetido na Gestao_Prog-GPE | Corrigir a planilha |
 | No lugar das barras da movimentação aparece texto começando com `data:image` | A medida perdeu a categoria "URL da imagem" | Reaplicar a categoria em `Mov SVG Desfechos` e `Mov SVG Outras` |
 | A dica do gráfico mostra código em vez de números | O gráfico perdeu o vínculo com a página de dica | Gráfico → Geral → Dicas → Página de relatório → página "Dica - …" |
